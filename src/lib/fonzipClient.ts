@@ -80,6 +80,8 @@ export interface FonzipUserSearchResult {
   // Raw Fonzip tag names attached to that member (see FONZIP_TAG_NAMES).
   // Empty when the member has no tags, or wasn't found.
   tags: string[];
+  // Set by findFonzipMemberByContact: which contact detail matched.
+  matchedVia?: "email" | "phone";
 }
 
 // Fonzip's fixed tag set for this association's account, discovered via
@@ -185,13 +187,13 @@ export async function findFonzipMemberByContact(input: FonzipContactMatchInput):
   const email = input.email.trim().toLowerCase();
   if (email) {
     const byEmail = await searchFonzipMember("email", "eq", email);
-    if (byEmail.membershipFound) return byEmail;
+    if (byEmail.membershipFound) return { ...byEmail, matchedVia: "email" };
   }
 
   const phoneDigits = input.phone?.replace(/\D/g, "").slice(-10);
   if (phoneDigits && phoneDigits.length === 10) {
     const byPhone = await searchFonzipMember("phone", "contains", phoneDigits);
-    if (byPhone.membershipFound) return byPhone;
+    if (byPhone.membershipFound) return { ...byPhone, matchedVia: "phone" };
   }
 
   return { membershipFound: false, tags: [] };

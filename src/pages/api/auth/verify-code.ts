@@ -5,26 +5,22 @@ import { verifyOtpCode } from "@/services/otpService";
 import { checkMembership, toFonzipStatus, formatFonzipTags } from "@/services/membershipProvider";
 import { withTimeout } from "@/lib/withTimeout";
 import { sendNewMemberNotification } from "@/lib/mailer";
-
-interface VerifySignupBody {
-  email: string;
-  code: string;
-  fullName: string;
-  graduationYear: number;
-  schoolNumber: string;
-  phone: string;
-  password: string;
-}
+import { ipBucket, rateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rateLimit";
+import { parseSignupBody } from "@/lib/signupValidation";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { email, code, fullName, graduationYear, schoolNumber, phone, password } = req.body as VerifySignupBody;
+  const parsed = parseSignupBody(req.body);
+  if ("error" in parsed) {
+    return res.status(400).json({ error: parsed.error });
+  }
+  const { email, code, fullName, graduationYear, schoolNumber, phone, password } = parsed;
 
-  if (!email || !code || !fullName || !graduationYear || !schoolNumber || !phone || !password) {
-    return res.status(400).json({ error: "Eksik alan var." });
+  if (!(await rateLimit(ipBucket("otp-verify", req), 20, 3600))) {
+    return res.status(429).json({ error: RATE_LIMITED_MESSAGE });
   }
 
   const normalizedEmail = email.toLowerCase().trim();
@@ -42,10 +38,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   });
 
   if (createError || !createdUser?.user) {
+    if (createError) console.error("createUser failed:", createError.message);
     return res.status(400).json({
       error: createError?.message === "User already registered"
         ? "Bu e-posta ile zaten bir hesap var, giriş yapmayı deneyin."
-        : (createError?.message || "Hesap oluşturulamadı."),
+        : "Hesap oluşturulamadı, lütfen tekrar deneyin.",
     });
   }
 
@@ -111,3 +108,4 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   return res.status(200).json({ success: true });
 }
+

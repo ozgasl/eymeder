@@ -231,6 +231,10 @@ export default function GroupDetailPage() {
                         <UserMinus className="h-4 w-4" />
                         Gruptan Ayrıl
                       </Button>
+                    ) : group.is_private && user?.id !== group.created_by ? (
+                      <p className="text-sm text-muted-foreground text-center">
+                        Bu özel bir grup; yalnızca davet edilenler katılabilir.
+                      </p>
                     ) : (
                       <Button className="w-full gap-2" onClick={handleJoin}>
                         <UserPlus className="h-4 w-4" />

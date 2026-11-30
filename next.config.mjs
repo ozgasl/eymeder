@@ -36,9 +36,11 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
+      // Only Supabase Storage (avatars, media, logos). "**" made /_next/image
+      // an open image proxy for any host on the internet.
       {
         protocol: "https",
-        hostname: "**",
+        hostname: "*.supabase.co",
       },
     ],
   },

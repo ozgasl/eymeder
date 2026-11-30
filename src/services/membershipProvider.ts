@@ -49,8 +49,14 @@ export async function checkMembership(input: MembershipCheckInput): Promise<Memb
       result = await findFonzipMemberByContact({ email: input.email, phone: input.phone });
     }
 
+    // A phone number is typed in by the member and never verified (and can be
+    // edited on the profile), so a match on phone alone records the Fonzip
+    // facts for staff to see but does not by itself make anyone dernek_uyesi:
+    // otherwise entering a real member's number would be enough. The e-mail
+    // is verified by the signup code and members can't change it.
+    const hasMemberTag = result.tags.some((tag) => DERNEK_UYESI_TAG_NAMES.includes(tag));
     return {
-      isMember: result.tags.some((tag) => DERNEK_UYESI_TAG_NAMES.includes(tag)),
+      isMember: hasMemberTag && result.matchedVia !== "phone",
       membershipFound: result.membershipFound,
       tags: result.tags,
     };

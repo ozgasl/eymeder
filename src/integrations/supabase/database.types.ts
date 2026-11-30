@@ -1904,6 +1904,15 @@ export type Database = {
         }[]
       }
       increment_media_likes: { Args: { media_id: string }; Returns: undefined }
+      otp_verify: {
+        Args: { p_code_hash: string; p_email: string; p_purpose: string }
+        Returns: string
+      }
+      rate_limit_hit: {
+        Args: { p_bucket: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
+      }
+      revoke_user_sessions: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

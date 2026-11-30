@@ -3,6 +3,13 @@ import nodemailer from "nodemailer";
 const GMAIL_SENDER_EMAIL = "eymeder@gmail.com";
 const ADMIN_NOTIFICATION_EMAIL = "info@eymeder.com";
 
+// Without a Gmail App Password (local development) the mailers log instead of
+// sending. Never in production: there the content would be an OTP code or a
+// member's contact details sitting in the Vercel logs.
+function isProduction(): boolean {
+  return process.env.VERCEL_ENV === "production";
+}
+
 function getTransporter() {
   const appPassword = process.env.GMAIL_APP_PASSWORD;
   if (!appPassword) {
@@ -33,7 +40,8 @@ export async function sendOtpEmail(toEmail: string, code: string, purpose: OtpEm
   if (!transporter) {
     // No Gmail App Password configured yet (e.g. local development). Log
     // instead of sending so the rest of the signup/reset flow stays testable.
-    console.warn(`[sendOtpEmail] GMAIL_APP_PASSWORD not set - would send to ${toEmail}: "${text}"`);
+    if (isProduction()) throw new Error("GMAIL_APP_PASSWORD is not set");
+    console.warn(`[sendOtpEmail] GMAIL_APP_PASSWORD not set - would send a ${purpose} code (dev only, code not logged)`);
     return;
   }
 
@@ -67,7 +75,8 @@ export async function sendNewMemberNotification(input: NewMemberNotificationInpu
   ].join("\n");
 
   if (!transporter) {
-    console.warn(`[sendNewMemberNotification] GMAIL_APP_PASSWORD not set - would send to ${ADMIN_NOTIFICATION_EMAIL}: "${text}"`);
+    if (isProduction()) throw new Error("GMAIL_APP_PASSWORD is not set");
+    console.warn("[sendNewMemberNotification] GMAIL_APP_PASSWORD not set - would notify admins (dev only)");
     return;
   }
 
@@ -75,6 +84,34 @@ export async function sendNewMemberNotification(input: NewMemberNotificationInpu
     from: `EYMeder <${GMAIL_SENDER_EMAIL}>`,
     to: ADMIN_NOTIFICATION_EMAIL,
     subject: "Yeni Üye Kaydı",
+    text,
+  });
+}
+
+// Sent instead of a signup code when the address already has an account, so
+// the signup form answers the same either way (no account enumeration) and
+// the owner still learns what to do.
+export async function sendAccountExistsEmail(toEmail: string): Promise<void> {
+  const transporter = getTransporter();
+  const text = [
+    "Bu e-posta adresiyle EYMeder'de zaten bir hesabınız var.",
+    "",
+    "Giriş yapmak için: https://network.eymeder.com/auth/login",
+    "Şifrenizi unuttuysanız: https://network.eymeder.com/auth/forgot-password",
+    "",
+    "Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın.",
+  ].join("\n");
+
+  if (!transporter) {
+    if (isProduction()) throw new Error("GMAIL_APP_PASSWORD is not set");
+    console.warn("[sendAccountExistsEmail] GMAIL_APP_PASSWORD not set - would send (dev only)");
+    return;
+  }
+
+  await transporter.sendMail({
+    from: `EYMeder <${GMAIL_SENDER_EMAIL}>`,
+    to: toEmail,
+    subject: "EYMeder - Zaten bir hesabınız var",
     text,
   });
 }
