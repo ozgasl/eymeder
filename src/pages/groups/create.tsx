@@ -14,6 +14,8 @@ import { useAccessControl } from "@/hooks/useAccessControl";
 import { AccessRestricted } from "@/components/AccessRestricted";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users } from "lucide-react";
+import { Combobox } from "@/components/Combobox";
+import { GROUP_CATEGORIES, GROUP_CATEGORY_LABELS, categoryDetailField } from "@/lib/groupCategories";
 
 export default function CreateGroupPage() {
   const router = useRouter();
@@ -24,6 +26,16 @@ export default function CreateGroupPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
+  const [categoryDetail, setCategoryDetail] = useState("");
+  const detailField = categoryDetailField(category);
+  // A city/sector/year group without the city/sector/year is meaningless;
+  // the interest topic is optional.
+  const detailMissing = detailField?.kind === "pick" && !categoryDetail;
+
+  const handleCategoryChange = (next: string) => {
+    setCategory(next);
+    setCategoryDetail("");
+  };
   const [isPrivate, setIsPrivate] = useState(false);
   const [externalLink, setExternalLink] = useState("");
 
@@ -37,6 +49,7 @@ export default function CreateGroupPage() {
       name,
       description: description || null,
       category: category || null,
+      category_detail: detailField ? categoryDetail.trim() || null : null,
       is_private: isPrivate,
       external_link: externalLink || null,
       created_by: user.id,
@@ -134,19 +147,46 @@ export default function CreateGroupPage() {
 
                   <div className="space-y-2">
                     <Label htmlFor="category">Kategori</Label>
-                    <Select value={category} onValueChange={setCategory}>
+                    <Select value={category} onValueChange={handleCategoryChange}>
                       <SelectTrigger id="category">
                         <SelectValue placeholder="Seçin" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="city">Şehir</SelectItem>
-                        <SelectItem value="industry">Sektör</SelectItem>
-                        <SelectItem value="interest">İlgi Alanı</SelectItem>
-                        <SelectItem value="class_year">Sınıf</SelectItem>
-                        <SelectItem value="other">Diğer</SelectItem>
+                        {GROUP_CATEGORIES.map((key) => (
+                          <SelectItem key={key} value={key}>
+                            {GROUP_CATEGORY_LABELS[key]}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {detailField && (
+                    <div className="space-y-2">
+                      <Label htmlFor="category-detail">
+                        {detailField.label}
+                        {detailField.kind === "pick" && " *"}
+                      </Label>
+                      {detailField.kind === "pick" ? (
+                        <Combobox
+                          id="category-detail"
+                          value={categoryDetail}
+                          onChange={setCategoryDetail}
+                          options={detailField.options}
+                          placeholder={detailField.placeholder}
+                          searchPlaceholder={detailField.searchPlaceholder}
+                        />
+                      ) : (
+                        <Input
+                          id="category-detail"
+                          placeholder={detailField.placeholder}
+                          value={categoryDetail}
+                          onChange={(e) => setCategoryDetail(e.target.value)}
+                          maxLength={80}
+                        />
+                      )}
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <Label htmlFor="external-link">Dış Grup Linki (opsiyonel)</Label>
@@ -178,7 +218,7 @@ export default function CreateGroupPage() {
 
                   <Button
                     type="submit"
-                    disabled={!name || creating}
+                    disabled={!name || detailMissing || creating}
                     className="w-full"
                   >
                     {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

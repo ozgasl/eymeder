@@ -12,6 +12,7 @@ import { groupService } from "@/services/groupService";
 import { authService } from "@/services/authService";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users, Search, PlusCircle, Globe, Lock, MessageCircle } from "lucide-react";
+import { groupCategoryLabel } from "@/lib/groupCategories";
 
 export default function GroupsPage() {
   const router = useRouter();
@@ -41,17 +42,6 @@ export default function GroupsPage() {
     if (!error && data) {
       setGroups(data);
     }
-  };
-
-  const getCategoryBadge = (category: string) => {
-    const labels: Record<string, string> = {
-      city: "Şehir",
-      industry: "Sektör",
-      interest: "İlgi Alanı",
-      class_year: "Sınıf",
-      other: "Diğer",
-    };
-    return labels[category] || category;
   };
 
   const filteredGroups = groups.filter((group) =>
@@ -140,7 +130,7 @@ export default function GroupsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           {group.category && (
                             <Badge variant="outline" className="w-fit">
-                              {getCategoryBadge(group.category)}
+                              {groupCategoryLabel(group.category, group.category_detail)}
                             </Badge>
                           )}
                           {group.external_link && (
