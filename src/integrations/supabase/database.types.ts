@@ -653,6 +653,7 @@ export type Database = {
       groups: {
         Row: {
           category: string | null
+          category_detail: string | null
           cover_image: string | null
           created_at: string | null
           created_by: string
@@ -664,6 +665,7 @@ export type Database = {
         }
         Insert: {
           category?: string | null
+          category_detail?: string | null
           cover_image?: string | null
           created_at?: string | null
           created_by: string
@@ -675,6 +677,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          category_detail?: string | null
           cover_image?: string | null
           created_at?: string | null
           created_by?: string
