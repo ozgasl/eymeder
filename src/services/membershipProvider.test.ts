@@ -53,6 +53,24 @@ describe("checkMembership", () => {
     expect(mockFindFonzipMemberByContact).toHaveBeenCalledWith({ email: baseInput.email, phone: baseInput.phone });
   });
 
+  it("does not grant dernek_uyesi on a phone-only match (phone is unverified)", async () => {
+    mockFindFonzipMember.mockResolvedValue({ membershipFound: false, tags: [] });
+    mockFindFonzipMemberByContact.mockResolvedValue({ membershipFound: true, tags: ["Dernek Üyesi"], matchedVia: "phone" });
+
+    const result = await checkMembership(baseInput);
+
+    expect(result).toEqual({ isMember: false, membershipFound: true, tags: ["Dernek Üyesi"] });
+  });
+
+  it("still grants dernek_uyesi on a verified e-mail match", async () => {
+    mockFindFonzipMember.mockResolvedValue({ membershipFound: false, tags: [] });
+    mockFindFonzipMemberByContact.mockResolvedValue({ membershipFound: true, tags: ["Dernek Üyesi"], matchedVia: "email" });
+
+    const result = await checkMembership(baseInput);
+
+    expect(result).toEqual({ isMember: true, membershipFound: true, tags: ["Dernek Üyesi"] });
+  });
+
   it("treats a lookup failure as membershipFound: null rather than propagating", async () => {
     mockFindFonzipMember.mockRejectedValue(new Error("network error"));
 

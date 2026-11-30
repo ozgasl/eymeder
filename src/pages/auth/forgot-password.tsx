@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
       }
 
       localStorage.setItem("pendingReset", JSON.stringify({ email }));
-      toast({ title: "Kod gönderildi", description: "E-postanıza gelen 6 haneli kodu girin" });
+      toast({ title: "E-postanızı kontrol edin", description: "Bu adresle kayıtlı bir hesap varsa 6 haneli sıfırlama kodu gönderildi." });
       router.push("/auth/reset-password");
     } catch (err: any) {
       toast({ title: "Hata", description: err.message || "Bir hata oluştu", variant: "destructive" });

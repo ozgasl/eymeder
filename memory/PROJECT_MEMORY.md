@@ -781,7 +781,28 @@ davranışın aynısını alıyor: boş küme.
   bildirim ekleme yalnız oturum açmışlara ve yalnız site içi linke; sipariş
   oluştururken/güncellerken üye ödeme durumu/tutar değiştiremez (trigger);
   `roles` yalnız kendi satırı + staff; beğeni RPC'leri anon'a kapalı.
-- **Ertelenen (Adım 2, kod PR'ı)**: OTP kaba kuvvet (atomik deneme sayacı + IP/e-posta
+- **Adım 2 (aynı gün, PR #54'e eklendi)**: `20261130140000_security_hardening_step2.sql`
+  prod'a uygulandı (rollback'li testler + anon key ile REST doğrulaması): OTP
+  doğrulama tek kilitli adımda `otp_verify()` (kod başına 5, adres başına saatte 10
+  deneme; günde 5 kod), IP hash'li sabit pencere `rate_limit_hit()` (request-code
+  IP başına 10/saat + global 300/saat; verify/reset IP başına 20/saat), şifre
+  sıfırlamada `revoke_user_sessions()`, sipariş fiyatı/tutarı DB'de hesaplanıyor
+  (`price_order_item` + `recompute_order_totals`), mesaj alıcısı yalnız `read`'i
+  değiştirebilir, `is_admin/is_staff/is_dernek_uyesi/is_group_member` yalnız
+  çağıranın kendisi için cevap verir (`current_setting('role')` ile; service role
+  ve doğrudan DB oturumu herkes için sorabilir). Kod: request-code artık hesap
+  varlığını ele vermiyor (kayıtlı adrese "zaten hesabınız var" e-postası),
+  verify-code gövde doğrulaması (`src/lib/signupValidation.ts`; okul no/telefon
+  serbest metin kalıyor — gerçek üyeler "Hatırlamıyorum" yazmış), Fonzip'te
+  **yalnız telefonla** eşleşme artık tek başına dernek_uyesi yapmıyor (etiketler
+  kaydediliyor, staff elle yükseltebilir), mailer prod'da OTP/üye bilgisi
+  loglamıyor, `next/image` yalnız `*.supabase.co`, özel grupta "Katıl" yerine
+  bilgi notu, kayıt şifresi `sessionStorage`'da.
+- **Hâlâ açık**: membership_no (yıl+okul no) tahminiyle kendini dernek üyesi
+  yapma — Fonzip kaydındaki adla karşılaştırma gerekiyor, gerçek Fonzip API'sinde
+  denenmeden yapılmadı (yanlış negatif = gerçek üyeyi düşürme riski). Leaked
+  password protection (Supabase Auth ayarı) kapalı.
+- **Ertelenen (Adım 2 öncesi liste, büyük kısmı yukarıda kapandı)**: OTP kaba kuvvet (atomik deneme sayacı + IP/e-posta
   rate limit) → şifre sıfırlama ile hesap ele geçirme **KRİTİK**; Fonzip
   e-posta/telefon fallback'i ile kendini dernek üyesi yapma; hesap varlığı
   ifşası (request-code); OTP mail spam; `next/image` `remotePatterns: "**"`;

@@ -64,7 +64,7 @@ export default function SignupPage() {
         return;
       }
 
-      localStorage.setItem(
+      sessionStorage.setItem(
         "pendingSignup",
         JSON.stringify({
           fullName,
@@ -76,7 +76,7 @@ export default function SignupPage() {
         })
       );
 
-      toast({ title: "Kod gönderildi", description: "E-postanıza gelen 6 haneli kodu girin" });
+      toast({ title: "E-postanızı kontrol edin", description: "Doğrulama kodunu e-postanıza gönderdik. Bu adresle zaten hesabınız varsa, size giriş bilgisini içeren bir e-posta gönderildi." });
       router.push("/auth/verify-code");
     } catch (err: any) {
       toast({ title: "Hata", description: err.message || "Bir hata oluştu", variant: "destructive" });
