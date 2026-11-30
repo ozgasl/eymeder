@@ -23,6 +23,7 @@ import { BrandCodesManager } from "@/components/admin/BrandCodesManager";
 import { LogoUploadField } from "@/components/admin/LogoUploadField";
 import { FonzipProbeCard } from "@/components/admin/FonzipProbeCard";
 import { FonzipLocationSyncCard } from "@/components/admin/FonzipLocationSyncCard";
+import { FonzipNameCheckCard } from "@/components/admin/FonzipNameCheckCard";
 import { AdminContentTab } from "@/components/admin/AdminContentTab";
 import { supabase } from "@/integrations/supabase/client";
 import { buildSocialUrl, getSocialHandle } from "@/lib/socialLinks";
@@ -629,6 +630,7 @@ export default function AdminPage() {
               <TabsContent value="users" className="space-y-4 mt-6">
                 <FonzipProbeCard />
                 <FonzipLocationSyncCard />
+                <FonzipNameCheckCard />
                 <Card>
                   <CardHeader>
                     <CardTitle>
