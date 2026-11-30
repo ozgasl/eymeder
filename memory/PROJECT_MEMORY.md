@@ -320,13 +320,33 @@ SAHİBİNİ döndürür, çağıran rolü değil — `current_user IN ('authenti
 'anon')` kontrolü hiç eşleşmez ve trigger sessizce hiçbir şey korumaz. Bu da
 testte yakalandı (ilk sürüm tam olarak böyle yazılmıştı).
 
+## 🔥 Ders: Repo'da olmayan eski policy'ler prod'da yaşıyordu: `anon` tüm profilleri okuyordu (2026-11-30)
+
+2026-09-11'de "kapandı" denen `profiles` açığı aslında **prod'da açıktı**. Prod'da
+repoda hiç olmayan, ilk iskeletten kalma üç policy vardı:
+`"Public profiles are viewable by everyone"` (`USING (true)`, tüm roller),
+`"Users can insert their own profile"`, `"Users can update their own profile"`.
+`20260911100000`/`20260911130000` tablonun hiç policy'si olmadığını varsaydığı
+için bunları düşürmedi; policy'ler OR'landığı için daraltılmış
+`authenticated_read_profiles` hiçbir işe yaramıyordu. Sonuç: anon key ile (her
+tarayıcıda var) 220 üyenin e-posta/telefon/okul no'su okunabiliyordu.
+
+- Kapatıldı: `20261130120000_security_hardening_step1.sql` (prod'a uygulandı,
+  anon key ile REST üzerinden `content-range: */0` doğrulandı).
+- **Kural**: RLS'e dair "kapandı" demeden önce prod'da `pg_policies`'i tabloya
+  göre listele ve **`set local role anon` / `authenticated` + `request.jwt.claims`
+  ile gerçekten sorgula**. Repodaki migration'ları değil, canlı durumu doğrula.
+- Prod migration geçmişi (`list_migrations`) repo ile uyuşmuyor; 2026-09
+  migration'larının çoğu elle uygulanmış. Yeni bir policy değişikliğinde
+  önce prod'daki o tablonun TÜM policy'lerini listele.
+
 ## ✅ Kapandı: `profiles` okuma artık kolon bazlı kısıtlı (2026-09-11, PR #22 + #23)
 
 Aşama 1 + Aşama 2, ikisi de production'da (kullanıcı tarafından çalıştırıldı,
 Vercel preview'da test edildi): RLS açık, `authenticated` tüm satırları OKUR
 (politika `kendi satırı OR dernek_uyesi OR staff` — `20260911130000`), herkes
 yalnızca KENDİ satırını günceller, kimse silemez, `anon` hiçbir profili
-okuyamaz. Sistem alanları (`membership_tier`, `fonzip_*`, `graduation_year`,
+okuyamaz. ⚠️ **Bu 2026-11-30'a kadar prod'da DOĞRU DEĞİLDİ**, bkz. yukarıdaki ders. Sistem alanları (`membership_tier`, `fonzip_*`, `graduation_year`,
 `school_number`) trigger ile korunur (bkz. yukarıdaki REVOKE/GRANT dersi).
 
 `Dernek Üyesi` etiketi olan **her şeyi**; olmayan (Mezun/Bağışçı/Fahri) başka
@@ -746,6 +766,32 @@ olurdu (her üyenin adı herkese açılırdı); filtreyle birlikte anon bugünk�
 davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
+
+### 2026-11-30 — Grup kategorisi alt seçimi (PR #53) + güvenlik denetimi, Adım 1
+
+- **PR #53 (merge, canlıda)**: Grup oluştururken Şehir/Sektör/Sınıf seçilince alt
+  seçim (il, meslek grubu, mezuniyet yılı; ilgi alanı serbest metin). Yeni kolon
+  `groups.category_detail` (`20261130100000`, prod'a uygulandı).
+- **Güvenlik denetimi** (canlı DB + API kodu). Adım 1 prod'a uygulandı
+  (`20261130120000_security_hardening_step1.sql`, kullanıcı onayıyla), rollback'li
+  transaction'larda anon/normal üye/dernek üyesi/staff olarak test edildi:
+  profiles legacy policy'leri düşürüldü; `email` ve `fonzip_debt_status`
+  trigger korumasına eklendi; özel gruba kendi kendine katılma ve kendini admin
+  yapma kapandı; posts/comments/likes/group_posts başkası adına ekleme kapandı;
+  bildirim ekleme yalnız oturum açmışlara ve yalnız site içi linke; sipariş
+  oluştururken/güncellerken üye ödeme durumu/tutar değiştiremez (trigger);
+  `roles` yalnız kendi satırı + staff; beğeni RPC'leri anon'a kapalı.
+- **Ertelenen (Adım 2, kod PR'ı)**: OTP kaba kuvvet (atomik deneme sayacı + IP/e-posta
+  rate limit) → şifre sıfırlama ile hesap ele geçirme **KRİTİK**; Fonzip
+  e-posta/telefon fallback'i ile kendini dernek üyesi yapma; hesap varlığı
+  ifşası (request-code); OTP mail spam; `next/image` `remotePatterns: "**"`;
+  sipariş `total_amount`/`order_items.unit_price` client'tan geliyor (sunucuda
+  hesaplanmalı); mesaj alıcısı mesajı düzenleyebiliyor; `is_dernek_uyesi(uuid)`
+  anon'a açık; özel gruplar için davet akışı yok ("Gruba Katıl" butonu özel
+  grupta artık hata verir, UI'da gizlenmeli); leaked password protection kapalı.
+- **KVKK**: açık sırasında 220 üyenin iletişim bilgisi anon key ile okunabilirdi;
+  bildirim yükümlülüğü için kullanıcıya hukuki danışma önerildi, API log
+  incelemesi teklif edildi.
 
 ### 2026-11-21 — Admin paneli: Etkinlikler / İş İlanları / Haberler sekmeleri boştu
 
