@@ -72,15 +72,40 @@ export function splitFonzipName(f: FonzipName): { first: string[]; last: string[
   return { first: all.slice(0, -1), last: all.slice(-1) };
 }
 
-export function matchFonzipName(ourFullName: string | null | undefined, fonzip: FonzipName): NameMatch {
+export interface NameComparison {
+  result: NameMatch;
+  // The Fonzip record's first name appears in ours. This is what the
+  // membership rule requires: surnames change on marriage, first names don't
+  // (all 5 partial matches in the 2026-11-30 report were exactly that).
+  firstNameMatches: boolean;
+}
+
+export function compareFonzipName(ourFullName: string | null | undefined, fonzip: FonzipName): NameComparison {
   const { first, last } = splitFonzipName(fonzip);
-  if (!first.length && !last.length) return "unknown";
+  if (!first.length && !last.length) return { result: "unknown", firstNameMatches: false };
   const ours = nameTokens(ourFullName);
-  if (!ours.length) return "mismatch";
+  if (!ours.length) return { result: "mismatch", firstNameMatches: false };
 
   const firstOk = first.some((t) => tokenMatches(ours, t));
   const lastOk = last.some((t) => tokenMatches(ours, t));
-  if (firstOk && lastOk) return "match";
-  if (firstOk || lastOk) return "partial";
-  return "mismatch";
+  const result: NameMatch = firstOk && lastOk ? "match" : firstOk || lastOk ? "partial" : "mismatch";
+  return { result, firstNameMatches: firstOk };
+}
+
+export function matchFonzipName(ourFullName: string | null | undefined, fonzip: FonzipName): NameMatch {
+  return compareFonzipName(ourFullName, fonzip).result;
+}
+
+const normEmail = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+
+// The membership rule for a record found by membership_no (graduation year +
+// school number, both typed in at signup and guessable): it counts only if
+// the record's first name is in the member's name, or the record carries the
+// member's own (signup-verified) e-mail.
+export function fonzipRecordBelongsTo(
+  member: { fullName: string | null | undefined; email: string | null | undefined },
+  record: FonzipName & { email?: string | null }
+): boolean {
+  if (normEmail(member.email) && normEmail(member.email) === normEmail(record.email)) return true;
+  return compareFonzipName(member.fullName, record).firstNameMatches;
 }

@@ -59,6 +59,9 @@ export interface NewMemberNotificationInput {
   graduationYear: number;
   schoolNumber: string;
   phone: string;
+  // Fonzip record under the typed year + school number whose name/e-mail
+  // didn't match this person (see membershipProvider.checkMembership).
+  rejectedFonzipRecord?: { membershipNo: number; fonzipName: string };
 }
 
 export async function sendNewMemberNotification(input: NewMemberNotificationInput): Promise<void> {
@@ -72,6 +75,14 @@ export async function sendNewMemberNotification(input: NewMemberNotificationInpu
     `Mezuniyet Yılı: ${input.graduationYear}`,
     `Okul Numarası: ${input.schoolNumber}`,
     `Telefon: ${input.phone}`,
+    ...(input.rejectedFonzipRecord
+      ? [
+          "",
+          `DİKKAT: Fonzip'te ${input.rejectedFonzipRecord.membershipNo} numarasında "${input.rejectedFonzipRecord.fonzipName}" adına bir kayıt var,`,
+          "ama ad ve e-posta bu üyeyle eşleşmediği için üyelik otomatik doğrulanmadı.",
+          "Aynı kişiyse (ör. ad değişikliği) admin panelinden elle dernek üyesi yapın; değilse numara yanlış ya da tahmin edilmiş olabilir.",
+        ]
+      : []),
   ].join("\n");
 
   if (!transporter) {

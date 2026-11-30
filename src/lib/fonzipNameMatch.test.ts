@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchFonzipName, nameTokens } from "@/lib/fonzipNameMatch";
+import { fonzipRecordBelongsTo, matchFonzipName, nameTokens } from "@/lib/fonzipNameMatch";
 
 describe("nameTokens", () => {
   it("folds Turkish letters and drops punctuation", () => {
@@ -42,5 +42,32 @@ describe("matchFonzipName", () => {
 
   it("treats an empty name on our side as mismatch", () => {
     expect(m("", "Ayşe", "Yılmaz")).toBe("mismatch");
+  });
+});
+
+describe("fonzipRecordBelongsTo", () => {
+  const member = { fullName: "Özlem Dendeş", email: "ozlem@example.com" };
+
+  it("accepts the 2026-11-30 report's real cases: same first name, changed surname", () => {
+    expect(fonzipRecordBelongsTo(member, { first_name: "Özlem", last_name: "Güngördü", email: "x@example.com" })).toBe(true);
+    expect(fonzipRecordBelongsTo({ fullName: "Öykü Altay", email: null }, { first_name: "Oyku", last_name: "Yavuz" })).toBe(true);
+  });
+
+  it("accepts a different name when the e-mail is the member's own", () => {
+    expect(fonzipRecordBelongsTo(member, { first_name: "Ayşe", last_name: "Kaya", email: " OZLEM@example.com " })).toBe(true);
+  });
+
+  it("rejects a sibling (same surname, other first name) and a stranger", () => {
+    expect(fonzipRecordBelongsTo(member, { first_name: "Ahmet", last_name: "Dendeş", email: "a@example.com" })).toBe(false);
+    expect(fonzipRecordBelongsTo(member, { first_name: "Burak", last_name: "Öztürk", email: null })).toBe(false);
+  });
+
+  it("rejects a record without a name unless the e-mail matches", () => {
+    expect(fonzipRecordBelongsTo(member, { email: "a@example.com" })).toBe(false);
+    expect(fonzipRecordBelongsTo(member, { email: "ozlem@example.com" })).toBe(true);
+  });
+
+  it("does not treat two empty e-mails as a match", () => {
+    expect(fonzipRecordBelongsTo({ fullName: "Ali Veli", email: "" }, { first_name: "Can", last_name: "Su", email: "" })).toBe(false);
   });
 });
