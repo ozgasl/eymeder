@@ -811,8 +811,36 @@ davranışın aynısını alıyor: boş küme.
   anon'a açık; özel gruplar için davet akışı yok ("Gruba Katıl" butonu özel
   grupta artık hata verir, UI'da gizlenmeli); leaked password protection kapalı.
 - **KVKK**: açık sırasında 220 üyenin iletişim bilgisi anon key ile okunabilirdi;
-  bildirim yükümlülüğü için kullanıcıya hukuki danışma önerildi, API log
-  incelemesi teklif edildi.
+  bildirim yükümlülüğü için kullanıcıya hukuki danışma önerildi.
+- **Log incelemesi (2026-11-30, `query_logs`, edge_logs)**: `/rest/v1/profiles` ve
+  `/graphql/v1*` istekleri gün gün sınıflandırıldı (sorgu aşağıda).
+  - **Kapsam**: 2026-09-01 05:46Z → düzeltme (2026-11-30 04:10Z). Proje
+    2026-08-29'da açıldı; **08-29 → 09-01 arası log saklama süresi dışında
+    (~90 gün), doğrulanamaz.**
+  - **Oturumsuz (anon/publishable key) okuma: 0.** Tek iki anon istek
+    2026-11-30 04:15Z'teki kendi curl doğrulamamız.
+  - Toplamlar: server (service key) 1.001, preflight 1.587, kendi satırı 5.959,
+    başkasının satırı (auth_other) 303.
+  - **auth_other 303 isteğin tamamı 09-01 → 09-12**: eski kod
+    (`profileService` `select("*").order("created_at")`, `mentorshipService`
+    `select("*").eq("is_mentor", true)`) oturum açmış ~40 üyenin tarayıcısına tüm
+    üyelerin e-posta/telefon/okul no'sunu getiriyordu. Normal tarayıcılar,
+    çoğu TR ev/mobil ağı; en yoğun iki hesap admin. 2026-09-11 RLS +
+    `member_profiles` değişikliğiyle tamamen durdu. Dışarıdan sızıntı değil,
+    ama üyelere gereğinden fazla veri gitti.
+  - Service key istekleri örneklenen günlerde yalnız `node` + Amazon (Vercel);
+    sızmış service key belirtisi yok (her gün tek tek kontrol edilmedi).
+  - Kapsanmayanlar: doğrudan Postgres/pooler bağlantıları, response gövdeleri,
+    view/RPC üzerinden dolaylı okumalar.
+  - KVKK değerlendirmesi (bildirim gerekip gerekmediği) kullanıcının hukuk
+    danışmanına bırakıldı.
+  - Sınıflandırma sorgusu (günlük pencereyle; ClickHouse, WITH desteklenmiyor):
+    `multiIf(startsWith(apikey.prefix,'sb_secret') or jwt.role='service_role','server',
+    method='OPTIONS','preflight', jwt.role='authenticated' and search ∋ 'id=eq.'||jwt.subject,
+    'own_row', jwt.role='authenticated','auth_other','ANON')`; alanlar
+    `log_attributes['request.sb.apikey.apikey.prefix']`,
+    `log_attributes['request.sb.jwt.authorization.payload.role'|'subject']`,
+    `log_attributes['request.path'|'request.search'|'request.method']`.
 
 ### 2026-11-21 — Admin paneli: Etkinlikler / İş İlanları / Haberler sekmeleri boştu
 
