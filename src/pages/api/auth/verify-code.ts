@@ -101,7 +101,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    await sendNewMemberNotification({ fullName, email: normalizedEmail, graduationYear, schoolNumber, phone });
+    await sendNewMemberNotification({
+      fullName,
+      email: normalizedEmail,
+      graduationYear,
+      schoolNumber,
+      phone,
+      rejectedFonzipRecord: membershipResult.rejectedRecord,
+    });
   } catch (notificationError) {
     console.error("New member notification email failed:", notificationError);
   }

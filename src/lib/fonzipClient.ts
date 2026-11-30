@@ -82,6 +82,11 @@ export interface FonzipUserSearchResult {
   tags: string[];
   // Set by findFonzipMemberByContact: which contact detail matched.
   matchedVia?: "email" | "phone";
+  // Name and e-mail on the matched Fonzip record (when found), so the caller
+  // can check the record really is this person (see fonzipNameMatch.ts).
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
 }
 
 // Fonzip's fixed tag set for this association's account, discovered via
@@ -104,7 +109,14 @@ const FONZIP_TAG_NAMES: Record<number, string> = {
 // read instead. Fonzip enforces one active token per client credential pair,
 // so the token is cached in fonzip_token_cache rather than re-requested on
 // every call.
-async function postFonzipUsers(token: string, attributes: unknown[]): Promise<Array<{ id: number }>> {
+interface FonzipUserRow {
+  id: number;
+  first_name?: string | null;
+  last_name?: string | null;
+  email?: string | null;
+}
+
+async function postFonzipUsers(token: string, attributes: unknown[], valuesList: string[] = ["id"]): Promise<FonzipUserRow[]> {
   const res = await fetchWithTimeout(`${FONZIP_BASE_URL}/users`, {
     method: "POST",
     headers: {
@@ -119,7 +131,7 @@ async function postFonzipUsers(token: string, attributes: unknown[]): Promise<Ar
         order_by: "id",
         filter: { condition: "and", attributes },
       },
-      values_list: ["id"],
+      values_list: valuesList,
     }),
   });
 
@@ -153,7 +165,13 @@ async function fetchTagNamesForUser(token: string, userId: number): Promise<stri
 // - misattributing another member's tags is worse than reporting "not found".
 async function searchFonzipMember(parameter: string, condition: string, value: string | number): Promise<FonzipUserSearchResult> {
   const token = await getAccessToken();
-  const rows = await postFonzipUsers(token, [{ type: "default", parameter, condition, value }]);
+  // first_name/last_name/email are confirmed selectable (2026-11-30 name report).
+  const rows = await postFonzipUsers(token, [{ type: "default", parameter, condition, value }], [
+    "id",
+    "first_name",
+    "last_name",
+    "email",
+  ]);
 
   const distinctIds = new Set(rows.map((row) => row.id));
   if (distinctIds.size !== 1) {
@@ -161,7 +179,13 @@ async function searchFonzipMember(parameter: string, condition: string, value: s
   }
 
   const tags = await fetchTagNamesForUser(token, rows[0].id);
-  return { membershipFound: true, tags };
+  return {
+    membershipFound: true,
+    tags,
+    firstName: rows[0].first_name ?? null,
+    lastName: rows[0].last_name ?? null,
+    email: rows[0].email ?? null,
+  };
 }
 
 // Looks up a Fonzip user by their composite membership_no (see

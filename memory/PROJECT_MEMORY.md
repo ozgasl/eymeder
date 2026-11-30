@@ -798,10 +798,18 @@ davranışın aynısını alıyor: boş küme.
   kaydediliyor, staff elle yükseltebilir), mailer prod'da OTP/üye bilgisi
   loglamıyor, `next/image` yalnız `*.supabase.co`, özel grupta "Katıl" yerine
   bilgi notu, kayıt şifresi `sessionStorage`'da.
-- **Hâlâ açık**: membership_no (yıl+okul no) tahminiyle kendini dernek üyesi
-  yapma — Fonzip kaydındaki adla karşılaştırma gerekiyor, gerçek Fonzip API'sinde
-  denenmeden yapılmadı (yanlış negatif = gerçek üyeyi düşürme riski). Leaked
-  password protection (Supabase Auth ayarı) kapalı.
+- **Fonzip ad kuralı (2026-11-30, PR #56 rapor + sonraki PR kural)**: membership_no
+  (yıl+okul no, elle giriliyor, tahmin edilebilir) ile bulunan Fonzip kaydı ancak
+  **kaydın ilk adı üyenin adında geçiyorsa ya da e-postası üyeninkiyle aynıysa**
+  sayılır (`fonzipRecordBelongsTo`, `src/lib/fonzipNameMatch.ts`); tutmazsa kayıt
+  yok sayılıp e-posta/telefon yedeğine düşülür ve yeni üye bildirim e-postasında
+  staff'a "elle bakın" notu gider. Neden ilk ad: gerçek veride (admin raporu, 507
+  Fonzip / 220 profil / 78 no eşleşmesi) 73 tam eşleşme, 5 kısmi — 5'inin de ilk adı
+  aynı, soyadı evlilikle değişmiş; 0 tam uyumsuzluk. Bu kuralla bugünkü hiçbir üye
+  etkilenmiyor. Kardeş (aynı soyad, farklı ilk ad) ve kör tahmin engelleniyor.
+  Kalan risk: kurbanın adını + yılını + okul no'sunu bilen hedefli taklit.
+  Admin paneli > Kullanıcılar > "Fonzip isim kontrolü (rapor)" kuralı gerçek veride
+  ölçer. Leaked password protection (Supabase Auth ayarı) hâlâ kapalı.
 - **Ertelenen (Adım 2 öncesi liste, büyük kısmı yukarıda kapandı)**: OTP kaba kuvvet (atomik deneme sayacı + IP/e-posta
   rate limit) → şifre sıfırlama ile hesap ele geçirme **KRİTİK**; Fonzip
   e-posta/telefon fallback'i ile kendini dernek üyesi yapma; hesap varlığı

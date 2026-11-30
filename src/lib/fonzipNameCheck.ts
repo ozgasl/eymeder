@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { fetchAllFonzipUsers, warmFonzipToken } from "@/lib/fonzipClient";
 import { indexFonzipRows, matchProfileToFonzip } from "@/lib/fonzipProfileMatch";
-import { matchFonzipName, type NameMatch } from "@/lib/fonzipNameMatch";
+import { fonzipRecordBelongsTo, matchFonzipName, type NameMatch } from "@/lib/fonzipNameMatch";
 
 // Server-only, READ-ONLY: pairs every profile with its Fonzip record the same
 // way the location sync does (membership_no first, then e-mail) and reports
@@ -90,8 +90,9 @@ export interface NameCheckReport {
   unpaired: number;
   // Counts per pairing route and name result.
   counts: Record<"membership_no" | "email", Record<NameMatch, number>>;
-  // Members who are dernek_uyesi today and would NOT pass "name matches or
-  // e-mail matches": exactly who the rule would affect.
+  // Members who are dernek_uyesi today through a membership_no match that
+  // the membership rule (first name or e-mail must match, see
+  // fonzipRecordBelongsTo) would no longer accept.
   wouldFailToday: NameCheckRow[];
   // Every pairing whose name isn't a clean match, for review.
   needsReview: NameCheckRow[];
@@ -126,7 +127,11 @@ export async function runNameCheck(): Promise<NameCheckReport> {
       tier: profile.membership_tier,
     };
     if (result !== "match") needsReview.push(row);
-    if (profile.membership_tier === "dernek_uyesi" && result !== "match" && !row.emailMatches) {
+    if (
+      profile.membership_tier === "dernek_uyesi" &&
+      m.via === "membership_no" &&
+      !fonzipRecordBelongsTo({ fullName: profile.full_name, email: profile.email }, m.row)
+    ) {
       wouldFailToday.push(row);
     }
   }

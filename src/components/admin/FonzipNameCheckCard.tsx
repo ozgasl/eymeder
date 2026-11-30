@@ -65,11 +65,11 @@ export function FonzipNameCheckCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Fonzip isim kontrolü (yalnızca rapor)</CardTitle>
+        <CardTitle className="text-base">Fonzip isim kontrolü (rapor)</CardTitle>
         <CardDescription>
-          Her üyenin adını eşleştiği Fonzip kaydındaki adla karşılaştırır. Hiçbir şey yazılmaz, kimsenin üyeliği
-          değişmez. Okul numarası tahminiyle başkasının kaydına eşleşmeyi engelleyecek kuralı açmadan önce gerçek
-          verideki etkisini görmek içindir.
+          Her üyenin adını eşleştiği Fonzip kaydındaki adla karşılaştırır; hiçbir şey yazılmaz. Kural: okul
+          numarasıyla bulunan Fonzip kaydı, ilk adı üyenin adında geçiyorsa ya da e-postası aynıysa üyeye ait
+          sayılır (soyadı evlilikle değişebilir). Tutmayanlar otomatik dernek üyesi yapılmaz.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -99,10 +99,11 @@ export function FonzipNameCheckCard() {
 
             <div>
               <p className="font-medium">
-                Kural açılsa etkilenecek dernek üyeleri ({report.wouldFailToday.length})
+                Kurala takılan dernek üyeleri ({report.wouldFailToday.length})
               </p>
               <p className="text-muted-foreground">
-                Bugün dernek üyesi olup adı Fonzip kaydıyla tam eşleşmeyen ve e-postası da farklı olanlar.
+                Okul numarasıyla eşleşip Fonzip kaydındaki ilk adı da e-postası da tutmayan dernek üyeleri. Bir sonraki
+                Fonzip kontrolünde üyelikleri otomatik doğrulanmaz; elle bakılmalı.
               </p>
               {report.wouldFailToday.length > 0 ? <RowList rows={report.wouldFailToday} /> : <p className="text-muted-foreground">Yok.</p>}
             </div>

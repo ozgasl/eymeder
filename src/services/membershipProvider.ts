@@ -1,5 +1,6 @@
 import { buildFonzipMembershipNo } from "@/lib/fonzipMembershipNo";
 import { findFonzipMember, findFonzipMemberByContact } from "@/lib/fonzipClient";
+import { fonzipRecordBelongsTo } from "@/lib/fonzipNameMatch";
 
 export interface MembershipCheckInput {
   fullName: string;
@@ -16,6 +17,10 @@ export interface MembershipCheckResult {
   // couldn't run at all (no membership_no, or the Fonzip call failed).
   membershipFound: boolean | null;
   tags: string[];
+  // A Fonzip record exists under the typed graduation year + school number but
+  // its name and e-mail don't belong to this person, so it was not used. For
+  // staff to look at (sent with the new-member notification).
+  rejectedRecord?: { membershipNo: number; fonzipName: string };
 }
 
 // A member tagged with either of these in Fonzip is dernek_uyesi, regardless
@@ -45,6 +50,25 @@ export async function checkMembership(input: MembershipCheckInput): Promise<Memb
       ? await findFonzipMember(membershipNo)
       : { membershipFound: false, tags: [] };
 
+    // Year + school number are typed in and easy to guess, so a record found
+    // that way must also be this person's: first name or e-mail must match.
+    // If not, ignore it and try the e-mail/phone fallback instead.
+    let rejectedRecord: MembershipCheckResult["rejectedRecord"];
+    if (
+      result.membershipFound &&
+      membershipNo !== null &&
+      !fonzipRecordBelongsTo(
+        { fullName: input.fullName, email: input.email },
+        { first_name: result.firstName, last_name: result.lastName, email: result.email }
+      )
+    ) {
+      rejectedRecord = {
+        membershipNo,
+        fonzipName: [result.firstName, result.lastName].filter(Boolean).join(" "),
+      };
+      result = { membershipFound: false, tags: [] };
+    }
+
     if (!result.membershipFound) {
       result = await findFonzipMemberByContact({ email: input.email, phone: input.phone });
     }
@@ -59,6 +83,7 @@ export async function checkMembership(input: MembershipCheckInput): Promise<Memb
       isMember: hasMemberTag && result.matchedVia !== "phone",
       membershipFound: result.membershipFound,
       tags: result.tags,
+      ...(rejectedRecord ? { rejectedRecord } : {}),
     };
   } catch (error) {
     console.error("Fonzip membership check failed:", error);
