@@ -796,6 +796,13 @@ davranışın aynısını alıyor: boş küme.
 - Yerel doğrulama: migration iki kez (idempotent); RLS: başkan/üye/dışarıdan/DK
   yedek/başka komite üyesi; taslak tutanak üyeye görünmüyor, yayından sonra görünüyor;
   token tablosu hiçbir role okunmuyor; authenticated yazamıyor.
+- **Prod (2026-12-04, kullanıcı onayıyla)**: `apply_migration` ile uygulandı (prod'daki ad:
+  `committee_activities_meetings`). 6 tabloda RLS açık; 5'inde yalnızca SELECT politikası,
+  `calendar_feed_tokens`'ta politika ve anon/authenticated yetkisi yok. Gerçek kimliklerle
+  (ROLLBACK'li transaction, geçici test toplantısı): kurul dışı başkan her şeyi + taslak
+  tutanağı görüyor; aynı komitenin üyesi taslağı görmüyor, yayından sonra görüyor; DK
+  üyesi faaliyeti görüyor, taslağı görmüyor; başka komite üyesi ve dışarıdaki hiçbir şey
+  görmüyor; hiçbiri yazamıyor ve token tablosunu okuyamıyor. Test verisi geri alındı.
 
 ### 2026-12-04 — Komite modülü Faz 2: projeler, görevler, Kanban, İşlerim
 
