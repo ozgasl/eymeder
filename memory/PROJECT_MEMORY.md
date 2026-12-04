@@ -789,6 +789,14 @@ davranışın aynısını alıyor: boş küme.
   Kişi adları ayrı sorgu yerine sayfadaki üye listesinden eşlenir.
 - Yerel doğrulama: migration iki kez çalıştırıldı (idempotent), RLS senaryoları
   (başkan/üye/dışarıdan/DK yedek/başka komite üyesi) ve completed_at kısıtı.
+- **Prod (2026-12-04, kullanıcı onayıyla)**: Supabase MCP `apply_migration` ile
+  uygulandı (prod'daki ad: `committee_projects_tasks`). 3 tabloda RLS açık + yalnızca
+  SELECT politikası; authenticated yalnızca SELECT (+ Supabase varsayılanı
+  REFERENCES/TRIGGER), anon hiçbir şey. 7 özel proje eklendi. Gerçek kimliklerle
+  (ROLLBACK'li transaction, geçici test görevi): spor başkanı/üyesi ve DK üyesi
+  görüyor, başka komitenin kurulda olmayan üyesi ve dışarıdaki görmüyor; kurulda
+  olmayan üye yalnızca kendi komitesinin projesini görüyor; hiçbiri yazamıyor.
+  Test görevi geri alındı (prod'da 0 görev).
 
 ### 2026-12-04 — Komite & Proje Takip modülü: plan + Faz 1 (PR #58)
 
