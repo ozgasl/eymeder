@@ -40,6 +40,8 @@ export interface PeriodProject {
   title: string;
   status: string;
   owner_id: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
 }
 
 export interface AuditEntryRow {
@@ -99,7 +101,7 @@ export const committeeReportService = {
   async listPeriodProjects(periodId: string): Promise<PeriodProject[]> {
     const { data, error } = await supabase
       .from("committee_projects")
-      .select("id, committee_id, title, status, owner_id")
+      .select("id, committee_id, title, status, owner_id, starts_on, ends_on")
       .eq("period_id", periodId)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);

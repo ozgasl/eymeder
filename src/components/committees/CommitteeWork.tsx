@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarRange, Crown, Loader2, Pencil, Plus } from "lucide-react";
+import { CalendarRange, Crown, GanttChart, LayoutGrid, Loader2, Pencil, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import { ProjectDialog } from "@/components/committees/ProjectDialog";
 import { TaskCard } from "@/components/committees/TaskCard";
 import { TaskDialog } from "@/components/committees/TaskDialog";
+import { TimelineChart, type TimelineGroup } from "@/components/committees/TimelineChart";
 import { useToast } from "@/hooks/use-toast";
 import { formatPeriodDate } from "@/lib/committees/format";
 import type { CommitteePermissions } from "@/lib/committees/permissions";
@@ -26,6 +27,7 @@ import {
 import type { CommitteePerson, CommitteeWithMembers } from "@/services/committeeService";
 import { committeeWorkService, type CommitteeProject, type CommitteeTask } from "@/services/committeeWorkService";
 import { taskLink } from "@/lib/committees/links";
+import { projectTone, resolveSpan, taskTone } from "@/lib/committees/timeline";
 
 // Komite sayfasının "Projeler" ve "Görevler" sekmeleri. <Tabs> içinde
 // kullanılır; iki sekme aynı veriyi paylaştığı için tek bileşende.
@@ -51,6 +53,7 @@ export function CommitteeWork({ committee, periodId, userId, permissions, onOpen
   const [loading, setLoading] = useState(true);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>(ALL);
+  const [projectView, setProjectView] = useState<"kartlar" | "cizelge">("kartlar");
 
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project: CommitteeProject | null }>({
     open: false,
@@ -116,6 +119,37 @@ export function CommitteeWork({ committee, periodId, userId, permissions, onOpen
       .sort(compareTasks);
   }, [tasks, filter, userId]);
 
+  // Zaman çizelgesi: her proje çubuğunun altında o projenin görevleri; en sonda projesiz görevler.
+  const timelineGroups = useMemo<TimelineGroup[]>(() => {
+    const taskRow = (t: CommitteeTask) => ({
+      id: t.id,
+      label: t.title,
+      href: taskLink(t.id),
+      kind: "task" as const,
+      span: resolveSpan({ starts_on: t.starts_on, ends_on: t.due_on }),
+      tone: taskTone(t, today),
+      statusLabel: TASK_STATUS_LABELS[t.status],
+    });
+    const sortedTasks = [...tasks].sort(compareTasks);
+    const groups: TimelineGroup[] = projects.map((p) => ({
+      id: p.id,
+      rows: [
+        {
+          id: p.id,
+          label: p.title,
+          kind: "project" as const,
+          span: resolveSpan(p),
+          tone: projectTone(p, today),
+          statusLabel: PROJECT_STATUS_LABELS[p.status],
+        },
+        ...sortedTasks.filter((t) => t.project_id === p.id).map(taskRow),
+      ],
+    }));
+    const loose = sortedTasks.filter((t) => !t.project_id);
+    if (loose.length > 0) groups.push({ id: NO_PROJECT, title: "Projesiz görevler", rows: loose.map(taskRow) });
+    return groups;
+  }, [projects, tasks, today]);
+
   const openProjectTasks = (projectId: string) => {
     setFilter(projectId);
     onOpenTasks();
@@ -138,95 +172,125 @@ export function CommitteeWork({ committee, periodId, userId, permissions, onOpen
   return (
     <>
       <TabsContent value="projeler" className="mt-6 space-y-4">
-        {canManage && (
-          <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-1" role="group" aria-label="Görünüm">
+            <Button
+              variant={projectView === "kartlar" ? "default" : "outline"}
+              size="sm"
+              aria-pressed={projectView === "kartlar"}
+              onClick={() => setProjectView("kartlar")}
+            >
+              <LayoutGrid className="mr-2 h-4 w-4" aria-hidden="true" />
+              Kartlar
+            </Button>
+            <Button
+              variant={projectView === "cizelge" ? "default" : "outline"}
+              size="sm"
+              aria-pressed={projectView === "cizelge"}
+              onClick={() => setProjectView("cizelge")}
+            >
+              <GanttChart className="mr-2 h-4 w-4" aria-hidden="true" />
+              Zaman çizelgesi
+            </Button>
+          </div>
+          {canManage && (
             <Button onClick={() => setProjectDialog({ open: true, project: null })}>
               <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
               Yeni Proje
             </Button>
-          </div>
-        )}
-        {projects.length === 0 && (
-          <Card>
-            <CardContent className="p-6 text-muted-foreground">Bu dönem için henüz proje yok.</CardContent>
-          </Card>
-        )}
-        <div className="grid gap-4 md:grid-cols-2">
-          {projects.map((project) => {
-            const projectTasks = tasks.filter((t) => t.project_id === project.id);
-            const progress = projectProgress(projectTasks);
-            const overdue = projectTasks.filter((t) => isOverdue(t, today)).length;
-            const owner = project.owner_id ? people.get(project.owner_id) : null;
-            return (
-              <Card key={project.id} className="flex flex-col">
-                <CardHeader className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-lg leading-snug">{project.title}</CardTitle>
-                    {canManage && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="-mr-2 -mt-2 shrink-0"
-                        onClick={() => setProjectDialog({ open: true, project })}
-                        aria-label={`"${project.title}" projesini düzenle`}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant={project.status === "devam" ? "default" : "secondary"}>
-                      {PROJECT_STATUS_LABELS[project.status]}
-                    </Badge>
-                    {overdue > 0 && <Badge variant="destructive">{overdue} gecikmiş görev</Badge>}
-                  </div>
-                  {project.description && <CardDescription className="line-clamp-3">{project.description}</CardDescription>}
-                </CardHeader>
-                <CardContent className="mt-auto space-y-3">
-                  <div className="space-y-1 text-sm text-muted-foreground">
-                    {owner && (
-                      <p className="flex items-center gap-1.5">
-                        <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-                        Sorumlu: {owner.full_name}
-                      </p>
-                    )}
-                    {(project.starts_on || project.ends_on) && (
-                      <p className="flex items-center gap-1.5">
-                        <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
-                        {project.starts_on ? formatPeriodDate(project.starts_on) : "…"} –{" "}
-                        {project.ends_on ? formatPeriodDate(project.ends_on) : "…"}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-sm">
-                      <span>İlerleme</span>
-                      <span className="text-muted-foreground">
-                        {progress.done}/{progress.total} görev
-                      </span>
-                    </div>
-                    <Progress value={progress.percent} aria-label={`İlerleme yüzde ${progress.percent}`} />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={() => openProjectTasks(project.id)}>
-                      Görevleri gör
-                    </Button>
-                    {canManage && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setTaskDialog({ open: true, task: null, projectId: project.id })}
-                      >
-                        <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Görev ekle
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+          )}
         </div>
+        {projectView === "cizelge" ? (
+          <TimelineChart
+            groups={timelineGroups}
+            today={today}
+            emptyText="Tarihli proje ya da görev yok. Projelere başlangıç/bitiş, görevlere son tarih girildikçe burada görünür."
+          />
+        ) : (
+          <>
+            {projects.length === 0 && (
+              <Card>
+                <CardContent className="p-6 text-muted-foreground">Bu dönem için henüz proje yok.</CardContent>
+              </Card>
+            )}
+            <div className="grid gap-4 md:grid-cols-2">
+              {projects.map((project) => {
+                const projectTasks = tasks.filter((t) => t.project_id === project.id);
+                const progress = projectProgress(projectTasks);
+                const overdue = projectTasks.filter((t) => isOverdue(t, today)).length;
+                const owner = project.owner_id ? people.get(project.owner_id) : null;
+                return (
+                  <Card key={project.id} className="flex flex-col">
+                    <CardHeader className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-lg leading-snug">{project.title}</CardTitle>
+                        {canManage && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="-mr-2 -mt-2 shrink-0"
+                            onClick={() => setProjectDialog({ open: true, project })}
+                            aria-label={`"${project.title}" projesini düzenle`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant={project.status === "devam" ? "default" : "secondary"}>
+                          {PROJECT_STATUS_LABELS[project.status]}
+                        </Badge>
+                        {overdue > 0 && <Badge variant="destructive">{overdue} gecikmiş görev</Badge>}
+                      </div>
+                      {project.description && <CardDescription className="line-clamp-3">{project.description}</CardDescription>}
+                    </CardHeader>
+                    <CardContent className="mt-auto space-y-3">
+                      <div className="space-y-1 text-sm text-muted-foreground">
+                        {owner && (
+                          <p className="flex items-center gap-1.5">
+                            <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                            Sorumlu: {owner.full_name}
+                          </p>
+                        )}
+                        {(project.starts_on || project.ends_on) && (
+                          <p className="flex items-center gap-1.5">
+                            <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+                            {project.starts_on ? formatPeriodDate(project.starts_on) : "…"} –{" "}
+                            {project.ends_on ? formatPeriodDate(project.ends_on) : "…"}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span>İlerleme</span>
+                          <span className="text-muted-foreground">
+                            {progress.done}/{progress.total} görev
+                          </span>
+                        </div>
+                        <Progress value={progress.percent} aria-label={`İlerleme yüzde ${progress.percent}`} />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" size="sm" onClick={() => openProjectTasks(project.id)}>
+                          Görevleri gör
+                        </Button>
+                        {canManage && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setTaskDialog({ open: true, task: null, projectId: project.id })}
+                          >
+                            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                            Görev ekle
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </>
+        )}
       </TabsContent>
 
       <TabsContent value="gorevler" className="mt-6 space-y-4">

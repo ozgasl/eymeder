@@ -1,6 +1,6 @@
 # Komite & Proje Takip Modülü — Plan
 
-> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) ve 5a–5b (PR #62–#63) tamam; 5c (e-posta tercihi, PR #64) migration prod'da, merge bekliyor, sonra 5d zaman çizelgesi.** Kullanıcı kararları 2026-12-04 oturumunda
+> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) ve 5a–5b (PR #62–#63) tamam; 5c (PR #64) tamam; 5d zaman çizelgesi uygulanıyor.** Kullanıcı kararları 2026-12-04 oturumunda
 > iki turda alındı (Bölüm 2). Açık soru kalmadı.
 
 **Amaç:** EYMEDER komitelerinin ve genel dernek işlerinin proje, görev, faaliyet ve
@@ -265,6 +265,13 @@ seçilmedi. Diğer dördü sırayla ayrı PR:
   bildirimler tercihten etkilenmez. Kart yalnızca komite e-postası alabilecek kişilere
   (komite üyesi, YK/DK, admin/moderatör) görünür. Her komite e-postasının altında
   tercih bağlantısı (`/profile#e-posta-tercihleri`).
+- **5d — Zaman çizelgesi.** Yeni kütüphane yok; çubuklar yüzdeyle konumlanır
+  (`src/lib/committees/timeline.ts`). Komite sayfası → Projeler sekmesinde "Kartlar /
+  Zaman çizelgesi" seçimi: her projenin çubuğu ve altında görevleri, en sonda projesiz
+  görevler. YK paneli: tüm komitelerin projeleri komite başlıklarıyla (görevler komite
+  sayfasında). 3/6/12 aylık pencere, ileri/geri ve "Bugün"; bugün çizgisi. Renk durumdan
+  (bitişi geçen açık proje/görev gecikmiş). Tek tarihli kayıt işaret olarak, tarihsizler
+  sayı olarak gösterilir. Veritabanı değişikliği yok.
 
 ## 11. Test & doğrulama
 

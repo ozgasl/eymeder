@@ -767,6 +767,18 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 5d: zaman çizelgesi (Gantt)
+
+- Faz 5c PR #64 merge edildi (migration prod'da).
+- Kütüphanesiz: `src/lib/committees/timeline.ts` (pencere, `resolveSpan`, `barPosition`,
+  `monthTicks`, `projectTone`/`taskTone`; testli) + `TimelineChart` bileşeni (sabit ad
+  sütunu, `min-w-[720px]` ile yatay kaydırma, her satırda sr-only metin karşılığı).
+- Komite sayfası Projeler sekmesinde görünüm seçimi; YK panelinde "Proje Zaman Çizelgesi"
+  (yalnız projeler). `listPeriodProjects` artık `starts_on, ends_on` da döner.
+- Veritabanı değişikliği yok → prod migration gerekmez.
+- Önizleme için auth koruması: `_app.tsx` `isPublicPath` — örnek veriyle geçici sayfa
+  `/auth/…` altında açılıp ekran görüntüsü alındı, sonra silindi.
+
 ### 2026-12-04 — Komite modülü Faz 5c: e-posta tercihleri
 
 - Faz 5b PR #63 merge edildi. Önizlemede kullanıcı dosya eklemeyi düzenleme penceresinde
