@@ -801,6 +801,15 @@ davranışın aynısını alıyor: boş küme.
 - Yerel doğrulama: migration iki kez (idempotent, 12 hedef); RLS: başkan/üye kendi komitesi,
   DK yedek hepsi, dışarıdan 0; kimse yazamıyor; audit UPDATE reddediliyor; aynı gün ikinci
   digest kilidi reddediliyor; hedef silinince faaliyet kalıyor (`goal_id` NULL).
+- **Prod (2026-12-04, kullanıcı onayıyla)**: `apply_migration` ile uygulandı (prod'daki ad:
+  `committee_goals_audit`). 3 tabloda RLS açık; goals/audit'te yalnızca SELECT politikası,
+  authenticated'a yalnızca SELECT (+REFERENCES/TRIGGER), anon'a hiçbir şey; digest_runs'ta
+  politika/grant yok; audit UPDATE trigger'ı var; 12 hedef seed edildi. Impersonation
+  (BEGIN…ROLLBACK): spor başkanı/üyesi ve DK 12 hedef görüyor (kurulda oldukları için),
+  kurulda olmayan sosyal üyesi yalnızca kendi 4 hedefini, başka komite üyesi ve dışarıdan
+  0; kimse goals/audit'e yazamıyor, digest_runs'ı okuyamıyor; service role bile audit
+  satırını güncelleyemiyor (trigger). Test verisi geri alındı (audit 0, runs 0).
+- **Yapılacak (kullanıcı)**: Vercel'de `CRON_SECRET` tanımlanmalı.
 
 ### 2026-12-04 — Komite modülü Faz 3: takvim, toplantılar, ICS
 
