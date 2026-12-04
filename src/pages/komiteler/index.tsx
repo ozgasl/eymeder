@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarRange, Crown, Eye, ListChecks, Loader2, Users } from "lucide-react";
+import { AlertTriangle, CalendarDays, CalendarRange, ClipboardList, Crown, Eye, LayoutDashboard, ListChecks, Loader2, Target, Users } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Badge } from "@/components/ui/badge";
@@ -18,9 +18,20 @@ import {
   hasCommitteeModuleAccess,
 } from "@/lib/committees/permissions";
 import { formatPeriodRange } from "@/lib/committees/format";
+import { committeeStats, type CommitteeStats } from "@/lib/committees/report";
+import { todayInIstanbul } from "@/lib/committees/tasks";
+import { usePeriodOverview } from "@/hooks/usePeriodOverview";
 import { committeeService, type CommitteeWithMembers } from "@/services/committeeService";
 
-function CommitteeCard({ committee, roleLabel }: { committee: CommitteeWithMembers; roleLabel: string | null }) {
+function CommitteeCard({
+  committee,
+  roleLabel,
+  stats,
+}: {
+  committee: CommitteeWithMembers;
+  roleLabel: string | null;
+  stats: CommitteeStats | null;
+}) {
   const chair = committee.members.find((m) => m.role === "baskan");
   return (
     <Link href={`/komiteler/${committee.slug}`} className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
@@ -47,6 +58,26 @@ function CommitteeCard({ committee, roleLabel }: { committee: CommitteeWithMembe
             {committee.members.length} kişi
           </span>
           {!committee.is_active && <Badge variant="outline">Pasif</Badge>}
+          {stats && (
+            <div className="flex w-full flex-wrap gap-x-4 gap-y-1 border-t pt-2">
+              {stats.goalPercent !== null && (
+                <span className="flex items-center gap-1" title="Hedef ilerlemesi">
+                  <Target className="h-4 w-4" aria-hidden="true" />
+                  Hedef %{stats.goalPercent}
+                </span>
+              )}
+              <span className="flex items-center gap-1">
+                <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                {stats.openTasks} açık görev
+              </span>
+              {stats.overdueTasks > 0 && (
+                <span className="flex items-center gap-1 font-medium text-destructive">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  {stats.overdueTasks} gecikmiş
+                </span>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     </Link>
@@ -58,6 +89,9 @@ export default function CommitteesPage() {
   const { loading: accessLoading, access } = useCommitteeAccess();
   const [committees, setCommittees] = useState<CommitteeWithMembers[]>([]);
   const [loading, setLoading] = useState(true);
+  const { data: overview } = usePeriodOverview(access.period?.id ?? null);
+  const today = todayInIstanbul();
+  const statsOf = (committeeId: string) => (overview ? committeeStats(committeeId, overview, today) : null);
 
   useEffect(() => {
     if (accessLoading) return;
@@ -111,6 +145,14 @@ export default function CommitteesPage() {
                         Takvim
                       </Link>
                     </Button>
+                    {viewAll && (
+                      <Button asChild variant="outline">
+                        <Link href="/komiteler/yk">
+                          <LayoutDashboard className="mr-2 h-4 w-4" aria-hidden="true" />
+                          YK Paneli
+                        </Link>
+                      </Button>
+                    )}
                     {mine.length > 0 && (
                       <Button asChild>
                         <Link href="/komiteler/islerim">
@@ -143,7 +185,14 @@ export default function CommitteesPage() {
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {mine.map((c) => {
                       const role = committeeRoleOf(access, c.id);
-                      return <CommitteeCard key={c.id} committee={c} roleLabel={role ? COMMITTEE_ROLE_LABELS[role] : null} />;
+                      return (
+                        <CommitteeCard
+                          key={c.id}
+                          committee={c}
+                          roleLabel={role ? COMMITTEE_ROLE_LABELS[role] : null}
+                          stats={statsOf(c.id)}
+                        />
+                      );
                     })}
                   </div>
                 </section>
@@ -162,7 +211,7 @@ export default function CommitteesPage() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {others.map((c) => (
-                      <CommitteeCard key={c.id} committee={c} roleLabel={null} />
+                      <CommitteeCard key={c.id} committee={c} roleLabel={null} stats={statsOf(c.id)} />
                     ))}
                   </div>
                 </section>

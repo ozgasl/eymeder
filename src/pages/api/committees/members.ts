@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireCommitteeChair } from "@/lib/committeeAuth";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { committeeLink, notifyCommitteeUser } from "@/lib/committees/notify";
 
 // Komiteye üye ekleme (POST) / çıkarma (DELETE). Kullanıcı kararı: üyeleri
@@ -42,7 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === "POST") {
       const { data: profile } = await supabaseAdmin
         .from("profiles")
-        .select("id")
+        .select("id, full_name")
         .eq("id", userId)
         .maybeSingle();
       if (!profile) {
@@ -68,13 +69,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         message: `${committee.name} komitesine üye olarak eklendiniz.`,
         link: committeeLink(committee.slug),
       });
+      await logCommitteeAudit({
+        committeeId,
+        periodId: auth.periodId,
+        actorId: auth.userId,
+        entity: "uye",
+        entityId: userId,
+        action: "ekledi",
+        summary: profile.full_name ?? "Üye",
+      });
       return res.status(200).json({ ok: true });
     }
 
     // DELETE
     const { data: row } = await supabaseAdmin
       .from("committee_members")
-      .select("id, role")
+      .select("id, role, profile:profiles!committee_members_user_id_fkey(full_name)")
       .eq("committee_id", committeeId)
       .eq("period_id", auth.periodId)
       .eq("user_id", userId)
@@ -103,6 +113,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .in("task_id", taskIds.map((t) => t.id));
       if (aError) console.error("committee assignee cleanup failed:", aError.message);
     }
+    await logCommitteeAudit({
+      committeeId,
+      periodId: auth.periodId,
+      actorId: auth.userId,
+      entity: "uye",
+      entityId: userId,
+      action: "cikardi",
+      summary: row.profile?.full_name ?? "Üye",
+    });
     return res.status(200).json({ ok: true });
   } catch (error: unknown) {
     console.error("committee members failed:", error);

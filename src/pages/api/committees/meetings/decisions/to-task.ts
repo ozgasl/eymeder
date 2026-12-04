@@ -2,6 +2,9 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, loadCommitteeMemberIds, requireActivityChair } from "@/lib/committeeAuth";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
+import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
+import { taskAssignedEmail } from "@/lib/committees/emails";
 import { committeeTasksLink, notifyCommitteeUsers } from "@/lib/committees/notify";
 import { invalidAssignees } from "@/lib/committees/tasks";
 
@@ -91,18 +94,36 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .eq("id", activity.committee_id)
         .maybeSingle();
       if (committee) {
-        await notifyCommitteeUsers(
-          assigneeIds,
-          {
-            type: "gorev_atandi",
-            title: "Size görev atandı",
-            message: `${committee.name}: "${title}"`,
-            link: committeeTasksLink(committee.slug),
-          },
-          auth.userId,
-        );
+        const link = committeeTasksLink(committee.slug);
+        await Promise.all([
+          notifyCommitteeUsers(
+            assigneeIds,
+            {
+              type: "gorev_atandi",
+              title: "Size görev atandı",
+              message: `${committee.name}: "${title}"`,
+              link,
+            },
+            auth.userId,
+          ),
+          emailCommitteeUsers(
+            assigneeIds,
+            taskAssignedEmail({ taskTitle: title, committeeName: committee.name, dueOn: body.dueOn ?? null, url: siteLink(link) }),
+            auth.userId,
+          ),
+        ]);
       }
     }
+    await logCommitteeAudit({
+      committeeId: activity.committee_id,
+      periodId: activity.period_id,
+      actorId: auth.userId,
+      entity: "gorev",
+      entityId: task.id,
+      action: "olusturdu",
+      summary: title,
+      diff: { kaynak: [null, `Karar: ${activity.title}`] },
+    });
     return res.status(200).json({ ok: true, taskId: task.id });
   } catch (error: unknown) {
     console.error("decision to task failed:", error);

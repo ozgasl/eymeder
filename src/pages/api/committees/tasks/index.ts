@@ -3,6 +3,10 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import type { Database } from "@/integrations/supabase/database.types";
 import { isAuthError, loadCommitteeMemberIds, requireCommitteeChair } from "@/lib/committeeAuth";
+import { auditDiff } from "@/lib/committees/audit";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
+import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
+import { taskAssignedEmail } from "@/lib/committees/emails";
 import { committeeTasksLink, notifyCommitteeUsers } from "@/lib/committees/notify";
 import { TASK_PRIORITIES, TASK_STATUSES, diffAssignees, invalidAssignees, nextCompletedAt, type TaskStatus } from "@/lib/committees/tasks";
 
@@ -77,21 +81,37 @@ async function validateAssignees(assigneeIds: string[] | undefined, committeeId:
   return null;
 }
 
-async function notifyAssigned(userIds: string[], actorId: string, committeeId: string, taskTitle: string) {
+async function notifyAssigned(
+  userIds: string[],
+  actorId: string,
+  committeeId: string,
+  taskTitle: string,
+  dueOn: string | null,
+) {
   if (userIds.length === 0) return;
   const { data: committee } = await supabaseAdmin.from("committees").select("slug, name").eq("id", committeeId).maybeSingle();
   if (!committee) return;
-  await notifyCommitteeUsers(
-    userIds,
-    {
-      type: "gorev_atandi",
-      title: "Size görev atandı",
-      message: `${committee.name}: "${taskTitle}"`,
-      link: committeeTasksLink(committee.slug),
-    },
-    actorId,
-  );
+  const link = committeeTasksLink(committee.slug);
+  await Promise.all([
+    notifyCommitteeUsers(
+      userIds,
+      {
+        type: "gorev_atandi",
+        title: "Size görev atandı",
+        message: `${committee.name}: "${taskTitle}"`,
+        link,
+      },
+      actorId,
+    ),
+    emailCommitteeUsers(
+      userIds,
+      taskAssignedEmail({ taskTitle, committeeName: committee.name, dueOn, url: siteLink(link) }),
+      actorId,
+    ),
+  ]);
 }
+
+const AUDITED_TASK_FIELDS = ["title", "description", "project_id", "priority", "starts_on", "due_on", "status"] as const;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
@@ -143,7 +163,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       }
 
-      await notifyAssigned(assigneeIds, auth.userId, body.committeeId, body.title);
+      await Promise.all([
+        notifyAssigned(assigneeIds, auth.userId, body.committeeId, body.title, body.dueOn ?? null),
+        logCommitteeAudit({
+          committeeId: body.committeeId,
+          periodId: auth.periodId,
+          actorId: auth.userId,
+          entity: "gorev",
+          entityId: task.id,
+          action: "olusturdu",
+          summary: body.title,
+        }),
+      ]);
       return res.status(200).json({ ok: true, id: task.id });
     }
 
@@ -154,7 +185,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const { data: task } = await supabaseAdmin
         .from("committee_tasks")
-        .select("id, committee_id, period_id, title, status, completed_at, starts_on, due_on, assignees:committee_task_assignees(user_id)")
+        .select(
+          "id, committee_id, period_id, project_id, title, description, status, priority, completed_at, starts_on, due_on, assignees:committee_task_assignees(user_id)",
+        )
         .eq("id", taskId)
         .maybeSingle();
       if (!task) return res.status(404).json({ error: "Görev bulunamadı." });
@@ -168,6 +201,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (req.method === "DELETE") {
         const { error } = await supabaseAdmin.from("committee_tasks").delete().eq("id", taskId);
         if (error) throw new Error(error.message);
+        await logCommitteeAudit({
+          committeeId: task.committee_id,
+          periodId: task.period_id,
+          actorId: auth.userId,
+          entity: "gorev",
+          entityId: taskId,
+          action: "sildi",
+          summary: task.title,
+        });
         return res.status(200).json({ ok: true });
       }
 
@@ -200,8 +242,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const { error } = await supabaseAdmin.from("committee_tasks").update(update).eq("id", taskId);
       if (error) throw new Error(error.message);
 
+      const previous = (task.assignees ?? []).map((a) => a.user_id);
+      const diff = auditDiff(task, update, AUDITED_TASK_FIELDS) ?? {};
       if (body.assigneeIds !== undefined) {
-        const previous = (task.assignees ?? []).map((a) => a.user_id);
+        const { added, removed } = diffAssignees(previous, body.assigneeIds);
+        if (added.length > 0 || removed.length > 0) diff.sorumlular = [previous, [...new Set(body.assigneeIds)]];
+      }
+      if (Object.keys(diff).length > 0) {
+        await logCommitteeAudit({
+          committeeId: task.committee_id,
+          periodId: task.period_id,
+          actorId: auth.userId,
+          entity: "gorev",
+          entityId: taskId,
+          action: "guncelledi",
+          summary: body.title ?? task.title,
+          diff,
+        });
+      }
+
+      if (body.assigneeIds !== undefined) {
         const { added, removed } = diffAssignees(previous, body.assigneeIds);
         if (removed.length > 0) {
           const { error: dError } = await supabaseAdmin
@@ -217,7 +277,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             .insert(added.map((userId) => ({ task_id: taskId, user_id: userId })));
           if (iError) throw new Error(iError.message);
         }
-        await notifyAssigned(added, auth.userId, task.committee_id, body.title ?? task.title);
+        await notifyAssigned(added, auth.userId, task.committee_id, body.title ?? task.title, dueOn);
       }
 
       return res.status(200).json({ ok: true });

@@ -4,6 +4,8 @@ import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, loadCommitteeMemberIds, requireActivityChair } from "@/lib/committeeAuth";
 import { ATTENDANCE_VALUES, type Attendance } from "@/lib/committees/calendar";
 import { diffAssignees, invalidAssignees } from "@/lib/committees/tasks";
+import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
+import { meetingInviteEmail } from "@/lib/committees/emails";
 import { meetingLink, notifyCommitteeUsers } from "@/lib/committees/notify";
 
 // Davet listesi ve yoklama: başkan tüm listeyi gönderir. Listeden çıkanlar
@@ -63,16 +65,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Yalnızca henüz yapılmamış toplantıya eklenenler davet bildirimi alır.
     if (added.length > 0 && activity.status === "planlandi" && new Date(activity.starts_at) > new Date()) {
-      await notifyCommitteeUsers(
-        added,
-        {
-          type: "toplanti_daveti",
-          title: "Toplantıya davet edildiniz",
-          message: `"${activity.title}"`,
-          link: meetingLink(activityId),
-        },
-        auth.userId,
-      );
+      const { data: committee } = await supabaseAdmin.from("committees").select("name").eq("id", activity.committee_id).maybeSingle();
+      await Promise.all([
+        notifyCommitteeUsers(
+          added,
+          {
+            type: "toplanti_daveti",
+            title: "Toplantıya davet edildiniz",
+            message: `"${activity.title}"`,
+            link: meetingLink(activityId),
+          },
+          auth.userId,
+        ),
+        emailCommitteeUsers(
+          added,
+          meetingInviteEmail({
+            title: activity.title,
+            committeeName: committee?.name ?? "Komite",
+            activity,
+            location: activity.location,
+            onlineUrl: activity.online_url,
+            url: siteLink(meetingLink(activityId)),
+          }),
+          auth.userId,
+        ),
+      ]);
     }
     return res.status(200).json({ ok: true });
   } catch (error: unknown) {

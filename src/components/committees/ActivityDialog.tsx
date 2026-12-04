@@ -23,14 +23,18 @@ import {
 import type { CommitteeMemberRow } from "@/services/committeeService";
 import type { ActivityInput, CommitteeActivity } from "@/services/committeeMeetingService";
 import type { CommitteeProject } from "@/services/committeeWorkService";
+import type { CommitteeGoal } from "@/services/committeeReportService";
+import { formatPeriodDate } from "@/lib/committees/format";
 
 const NO_PROJECT = "__none__";
+const NO_GOAL = "__auto__";
 
 interface FormState {
   kind: ActivityKind;
   title: string;
   description: string;
   projectId: string | null;
+  goalId: string | null;
   allDay: boolean;
   // Tüm gün: "YYYY-MM-DD"; saatli: "YYYY-MM-DDTHH:mm" (İstanbul saati).
   start: string;
@@ -47,6 +51,7 @@ interface ActivityDialogProps {
   activity: CommitteeActivity | null;
   projects: CommitteeProject[];
   members: CommitteeMemberRow[];
+  goals?: CommitteeGoal[];
   onSave: (input: ActivityInput, inviteeIds: string[]) => Promise<void>;
   onDelete?: () => Promise<void>;
 }
@@ -58,6 +63,7 @@ function initialState(activity: CommitteeActivity | null, members: CommitteeMemb
       title: "",
       description: "",
       projectId: null,
+      goalId: null,
       allDay: false,
       start: "",
       end: "",
@@ -75,6 +81,7 @@ function initialState(activity: CommitteeActivity | null, members: CommitteeMemb
     title: activity.title,
     description: activity.description ?? "",
     projectId: activity.project_id,
+    goalId: activity.goal_id,
     allDay: activity.all_day,
     start: toField(activity.starts_at),
     end: toField(activity.ends_at),
@@ -85,7 +92,18 @@ function initialState(activity: CommitteeActivity | null, members: CommitteeMemb
   };
 }
 
-export function ActivityDialog({ open, onOpenChange, activity, projects, members, onSave, onDelete }: ActivityDialogProps) {
+const EMPTY_GOALS: CommitteeGoal[] = [];
+
+export function ActivityDialog({
+  open,
+  onOpenChange,
+  activity,
+  projects,
+  members,
+  goals = EMPTY_GOALS,
+  onSave,
+  onDelete,
+}: ActivityDialogProps) {
   const [form, setForm] = useState<FormState>(() => initialState(null, []));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +145,7 @@ export function ActivityDialog({ open, onOpenChange, activity, projects, members
           title: form.title.trim(),
           description: form.description.trim() || null,
           projectId: form.projectId,
+          goalId: form.goalId,
           allDay: form.allDay,
           startsAt,
           endsAt,
@@ -261,6 +280,26 @@ export function ActivityDialog({ open, onOpenChange, activity, projects, members
               />
             </div>
           </div>
+
+          {goals.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="activity-goal">Hedef</Label>
+              <Select value={form.goalId ?? NO_GOAL} onValueChange={(v) => set("goalId", v === NO_GOAL ? null : v)}>
+                <SelectTrigger id="activity-goal">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_GOAL}>Otomatik (türüne uyan hedefe sayılır)</SelectItem>
+                  {goals.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>
+                      {g.title} · {formatPeriodDate(g.year_starts_on)}–{formatPeriodDate(g.year_ends_on)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Faaliyet "Gerçekleşti" olunca hedef ilerlemesine sayılır.</p>
+            </div>
+          )}
 
           {activity && (
             <div className="space-y-2">

@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireActivityChair } from "@/lib/committeeAuth";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
 
 // Toplantı kararları: başkan tüm listeyi gönderir. Var olan kararlar id ile
 // güncellenir (göreve bağlantısı korunur), listede olmayanlar silinir, id'siz
@@ -48,6 +49,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         : await supabaseAdmin.from("meeting_decisions").insert({ activity_id: activityId, text: decision.text, position });
       if (error) throw new Error(error.message);
     }
+    await logCommitteeAudit({
+      committeeId: auth.activity.committee_id,
+      periodId: auth.activity.period_id,
+      actorId: auth.userId,
+      entity: "karar",
+      entityId: activityId,
+      action: "guncelledi",
+      summary: auth.activity.title,
+      diff: { kararlar: decisions.map((d) => d.text) },
+    });
     return res.status(200).json({ ok: true });
   } catch (error: unknown) {
     console.error("meeting decisions failed:", error);

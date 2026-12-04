@@ -120,6 +120,7 @@ export type Database = {
           created_by: string | null
           description: string | null
           ends_at: string | null
+          goal_id: string | null
           id: string
           kind: string
           location: string | null
@@ -138,6 +139,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           ends_at?: string | null
+          goal_id?: string | null
           id?: string
           kind?: string
           location?: string | null
@@ -156,6 +158,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           ends_at?: string | null
+          goal_id?: string | null
           id?: string
           kind?: string
           location?: string | null
@@ -168,6 +171,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "committee_activities_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "committee_goals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "committee_activities_committee_id_fkey"
             columns: ["committee_id"]
@@ -194,6 +204,163 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "committee_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      committee_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          committee_id: string
+          created_at: string
+          diff: Json | null
+          entity: string
+          entity_id: string | null
+          id: number
+          period_id: string | null
+          summary: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          committee_id: string
+          created_at?: string
+          diff?: Json | null
+          entity: string
+          entity_id?: string | null
+          id?: number
+          period_id?: string | null
+          summary: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          committee_id?: string
+          created_at?: string
+          diff?: Json | null
+          entity?: string
+          entity_id?: string | null
+          id?: number
+          period_id?: string | null
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "committee_audit_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_audit_log_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_audit_log_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "activity_periods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      committee_digest_runs: {
+        Row: {
+          emails_sent: number | null
+          finished_at: string | null
+          notifications_sent: number | null
+          run_on: string
+          started_at: string
+        }
+        Insert: {
+          emails_sent?: number | null
+          finished_at?: string | null
+          notifications_sent?: number | null
+          run_on: string
+          started_at?: string
+        }
+        Update: {
+          emails_sent?: number | null
+          finished_at?: string | null
+          notifications_sent?: number | null
+          run_on?: string
+          started_at?: string
+        }
+        Relationships: [
+
+        ]
+      }
+      committee_goals: {
+        Row: {
+          activity_kind: string | null
+          committee_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          period_id: string
+          sort_order: number
+          target_count: number
+          title: string
+          updated_at: string
+          year_ends_on: string
+          year_starts_on: string
+        }
+        Insert: {
+          activity_kind?: string | null
+          committee_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          period_id: string
+          sort_order?: number
+          target_count: number
+          title: string
+          updated_at?: string
+          year_ends_on: string
+          year_starts_on: string
+        }
+        Update: {
+          activity_kind?: string | null
+          committee_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          period_id?: string
+          sort_order?: number
+          target_count?: number
+          title?: string
+          updated_at?: string
+          year_ends_on?: string
+          year_starts_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "committee_goals_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_goals_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_goals_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "activity_periods"
             referencedColumns: ["id"]
           },
         ]

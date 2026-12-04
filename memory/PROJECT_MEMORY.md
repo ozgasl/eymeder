@@ -767,6 +767,41 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 4: hedefler, YK paneli, e-posta, günlük özet
+
+- Faz 3 PR #60 kullanıcı tarafından merge edildi; migration'ı prod'da
+  (`committee_activities_meetings`).
+- Migration `20261207100000_committee_goals_audit.sql`: `committee_goals` (yıllık hedef;
+  ilerleme SAKLANMAZ), `committee_activities.goal_id`, `committee_audit_log` (append-only:
+  UPDATE trigger ile engelli, DELETE yalnızca komite CASCADE için), `committee_digest_runs`
+  (günlük özet kilidi, `run_on` PK; hiçbir client rolüne açık değil). Seed: 6 hedef × 2 yıl
+  (Sosyal 4 büyük + 6 küçük, Networking 4 + 2, Spor 4, İletişim 12 hikâye) — kişisel veri yok.
+- **Hedef ilerlemesi kuralı** (`src/lib/committees/goals.ts`, testli): "gerçekleşti"
+  faaliyetler sayılır; `goal_id` ile bağlıysa yalnızca o hedefe, bağlı değilse türü hedefin
+  türüyle aynı ve hedef yılı içinde başlamışsa sayılır. Türü boş hedef yalnızca bağlananları
+  sayar. Dönem yılları `periodGoalYears` (2026-09-19→2027-09-18, 2027-09-19→2028-09-19).
+- Audit: `logCommitteeAudit` (`src/lib/committees/auditLog.ts`) üye ekle/çıkar, proje, görev
+  (+durum), faaliyet, gündem, karar, kararı göreve dönüştür, tutanak yayını/düzeltmesi, hedef
+  route'larında. Diff `auditDiff` (yalnızca gönderilen ve değişen alanlar; zaman damgaları
+  ISO'ya normalize edilerek). Yazılamazsa işlem geri alınmaz, loglanır.
+- E-posta: `sendPlainEmails` (mailer.ts, pooled Gmail, allSettled), şablonlar
+  `src/lib/committees/emails.ts` (düz metin), gönderim `committeeMail.ts`
+  (`profiles.email`). Anlık: görev atama (görev + kararı göreve dönüştür), toplantı daveti
+  (oluşturma + sonradan eklenen davetli), tutanağın ilk yayını.
+- Günlük özet: `GET /api/cron/committee-reminders`, `vercel.json` cron `0 5 * * *` (08:00 TR).
+  `Authorization: Bearer $CRON_SECRET` zorunlu (Vercel cron env'de CRON_SECRET varsa başlığı
+  kendisi ekler) — **CRON_SECRET Vercel'de tanımlanmalı**, yoksa route 401 döner. Uygulama içi
+  `gorev_yaklasiyor` (son tarih yarın) / `gorev_gecikti` (son tarih dün) — her olay bir kez;
+  e-posta kişi başı tek özet (gecikmiş + 3 gün içinde + yarınki toplantılar), boşsa yok.
+  `?dry=1` hiçbir şey göndermeden sayıları döndürür.
+- Arayüz: komite sayfasında Hedefler sekmesi (GoalDialog), Genel sekmede "Son Değişiklikler",
+  faaliyet formunda Hedef seçimi, `/komiteler` kartlarında hedef %/açık/gecikmiş,
+  `/komiteler/yk` (YK/DK/admin: özet, komite tablosu, gecikmiş görevler, son değişiklikler),
+  `/komiteler/yk/rapor` (yazdırılabilir dönem raporu, tarayıcıdan PDF).
+- Yerel doğrulama: migration iki kez (idempotent, 12 hedef); RLS: başkan/üye kendi komitesi,
+  DK yedek hepsi, dışarıdan 0; kimse yazamıyor; audit UPDATE reddediliyor; aynı gün ikinci
+  digest kilidi reddediliyor; hedef silinince faaliyet kalıyor (`goal_id` NULL).
+
 ### 2026-12-04 — Komite modülü Faz 3: takvim, toplantılar, ICS
 
 - Faz 2 PR #59 kullanıcı tarafından merge edildi; migration'ı prod'da

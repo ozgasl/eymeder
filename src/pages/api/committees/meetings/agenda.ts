@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireActivityChair } from "@/lib/committeeAuth";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
 
 // Toplantı gündemi: başkan tüm listeyi gönderir, liste olduğu gibi yazılır
 // (sıra = dizideki sıra). Gündem kalemine başka tablo bağlanmadığı için
@@ -50,6 +51,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         throw new Error(error.message);
       }
     }
+    await logCommitteeAudit({
+      committeeId: auth.activity.committee_id,
+      periodId: auth.activity.period_id,
+      actorId: auth.userId,
+      entity: "gundem",
+      entityId: activityId,
+      action: "guncelledi",
+      summary: auth.activity.title,
+      diff: { maddeler: [(previous ?? []).map((p) => p.title), items.map((i) => i.title)] },
+    });
     return res.status(200).json({ ok: true });
   } catch (error: unknown) {
     console.error("meeting agenda failed:", error);

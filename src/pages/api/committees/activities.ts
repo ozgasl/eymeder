@@ -10,6 +10,10 @@ import {
 } from "@/lib/committeeAuth";
 import { ACTIVITY_KINDS, ACTIVITY_STATUSES, istanbulDate, istanbulTime } from "@/lib/committees/calendar";
 import { invalidAssignees } from "@/lib/committees/tasks";
+import { auditDiff } from "@/lib/committees/audit";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
+import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
+import { meetingInviteEmail } from "@/lib/committees/emails";
 import { meetingLink, notifyCommitteeUsers } from "@/lib/committees/notify";
 
 // Komite faaliyetleri (takvim): oluşturma (POST), düzenleme (PATCH), silme
@@ -21,6 +25,7 @@ const isoSchema = z.string().datetime({ offset: true });
 
 const fields = {
   projectId: z.string().uuid().nullable(),
+  goalId: z.string().uuid().nullable(),
   kind: z.enum(ACTIVITY_KINDS as [string, ...string[]]),
   title: z.string().trim().min(2).max(200),
   description: z.string().trim().max(5000).nullable(),
@@ -35,6 +40,7 @@ const fields = {
 const createSchema = z.object({
   committeeId: z.string().uuid(),
   projectId: fields.projectId.optional(),
+  goalId: fields.goalId.optional(),
   kind: fields.kind,
   title: fields.title,
   description: fields.description.optional(),
@@ -50,6 +56,7 @@ const createSchema = z.object({
 const updateSchema = z.object({
   activityId: z.string().uuid(),
   projectId: fields.projectId.optional(),
+  goalId: fields.goalId.optional(),
   kind: fields.kind.optional(),
   title: fields.title.optional(),
   description: fields.description.optional(),
@@ -72,6 +79,37 @@ async function validateProject(projectId: string | null | undefined, committeeId
     .maybeSingle();
   return !!data && data.committee_id === committeeId && data.period_id === periodId;
 }
+
+async function validateGoal(goalId: string | null | undefined, committeeId: string, periodId: string) {
+  if (!goalId) return true;
+  const { data } = await supabaseAdmin
+    .from("committee_goals")
+    .select("committee_id, period_id")
+    .eq("id", goalId)
+    .maybeSingle();
+  return !!data && data.committee_id === committeeId && data.period_id === periodId;
+}
+
+const AUDITED_ACTIVITY_FIELDS = [
+  "title",
+  "kind",
+  "status",
+  "description",
+  "project_id",
+  "goal_id",
+  "starts_at",
+  "ends_at",
+  "all_day",
+  "location",
+  "online_url",
+] as const;
+
+// Zaman damgaları farklı biçimlerde gelebilir; farkı aynı biçimde hesapla.
+const normalizeTimes = <T extends { starts_at?: string | null; ends_at?: string | null }>(row: T): T => ({
+  ...row,
+  ...(row.starts_at ? { starts_at: new Date(row.starts_at).toISOString() } : {}),
+  ...(row.ends_at ? { ends_at: new Date(row.ends_at).toISOString() } : {}),
+});
 
 // Metin karşılaştırması güvenli değil ("Z" / "+00:00" biçimleri), zaman olarak karşılaştır.
 const endsBeforeStart = (startsAt: string, endsAt: string | null | undefined) =>
@@ -98,6 +136,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!(await validateProject(body.projectId, body.committeeId, auth.periodId))) {
         return res.status(400).json({ error: "Proje bu komitenin aktif dönemine ait değil." });
       }
+      if (!(await validateGoal(body.goalId, body.committeeId, auth.periodId))) {
+        return res.status(400).json({ error: "Hedef bu komitenin aktif dönemine ait değil." });
+      }
       const inviteeIds = body.kind === "toplanti" ? [...new Set(body.inviteeIds)] : [];
       if (inviteeIds.length > 0) {
         const members = await loadCommitteeMemberIds(body.committeeId, auth.periodId);
@@ -112,6 +153,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           committee_id: body.committeeId,
           period_id: auth.periodId,
           project_id: body.projectId ?? null,
+          goal_id: body.goalId ?? null,
           kind: body.kind,
           title: body.title,
           description: body.description || null,
@@ -136,17 +178,41 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           throw new Error(aError.message);
         }
         const { data: committee } = await supabaseAdmin.from("committees").select("name").eq("id", body.committeeId).maybeSingle();
-        await notifyCommitteeUsers(
-          inviteeIds,
-          {
-            type: "toplanti_daveti",
-            title: "Toplantıya davet edildiniz",
-            message: `${committee?.name ?? "Komite"}: "${body.title}" — ${whenText(body.startsAt, body.allDay)}`,
-            link: meetingLink(activity.id),
-          },
-          auth.userId,
-        );
+        const committeeName = committee?.name ?? "Komite";
+        await Promise.all([
+          notifyCommitteeUsers(
+            inviteeIds,
+            {
+              type: "toplanti_daveti",
+              title: "Toplantıya davet edildiniz",
+              message: `${committeeName}: "${body.title}" — ${whenText(body.startsAt, body.allDay)}`,
+              link: meetingLink(activity.id),
+            },
+            auth.userId,
+          ),
+          emailCommitteeUsers(
+            inviteeIds,
+            meetingInviteEmail({
+              title: body.title,
+              committeeName,
+              activity: { starts_at: body.startsAt, ends_at: body.endsAt ?? null, all_day: body.allDay },
+              location: body.location || null,
+              onlineUrl: body.onlineUrl || null,
+              url: siteLink(meetingLink(activity.id)),
+            }),
+            auth.userId,
+          ),
+        ]);
       }
+      await logCommitteeAudit({
+        committeeId: body.committeeId,
+        periodId: auth.periodId,
+        actorId: auth.userId,
+        entity: "faaliyet",
+        entityId: activity.id,
+        action: "olusturdu",
+        summary: body.title,
+      });
       return res.status(200).json({ ok: true, id: activity.id });
     }
 
@@ -163,6 +229,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         // doğmuş görevler kalır (source_decision_id NULL olur).
         const { error } = await supabaseAdmin.from("committee_activities").delete().eq("id", activity.id);
         if (error) throw new Error(error.message);
+        await logCommitteeAudit({
+          committeeId: activity.committee_id,
+          periodId: activity.period_id,
+          actorId: auth.userId,
+          entity: "faaliyet",
+          entityId: activity.id,
+          action: "sildi",
+          summary: activity.title,
+        });
         return res.status(200).json({ ok: true });
       }
 
@@ -175,9 +250,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (body.projectId !== undefined && !(await validateProject(body.projectId, activity.committee_id, auth.periodId))) {
         return res.status(400).json({ error: "Proje bu komitenin aktif dönemine ait değil." });
       }
+      if (body.goalId !== undefined && !(await validateGoal(body.goalId, activity.committee_id, auth.periodId))) {
+        return res.status(400).json({ error: "Hedef bu komitenin aktif dönemine ait değil." });
+      }
 
       const update: Database["public"]["Tables"]["committee_activities"]["Update"] = { updated_at: new Date().toISOString() };
       if (body.projectId !== undefined) update.project_id = body.projectId;
+      if (body.goalId !== undefined) update.goal_id = body.goalId;
       if (body.kind !== undefined) update.kind = body.kind;
       if (body.title !== undefined) update.title = body.title;
       if (body.description !== undefined) update.description = body.description || null;
@@ -190,6 +269,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const { error } = await supabaseAdmin.from("committee_activities").update(update).eq("id", activity.id);
       if (error) throw new Error(error.message);
+
+      const diff = auditDiff(normalizeTimes(activity), normalizeTimes(update), AUDITED_ACTIVITY_FIELDS);
+      if (diff) {
+        await logCommitteeAudit({
+          committeeId: activity.committee_id,
+          periodId: activity.period_id,
+          actorId: auth.userId,
+          entity: "faaliyet",
+          entityId: activity.id,
+          action: Object.keys(diff).length === 1 && diff.status ? "durum" : "guncelledi",
+          summary: body.title ?? activity.title,
+          diff,
+        });
+      }
 
       // Davetlileri ilgilendiren değişiklik: zaman, yer, bağlantı veya iptal.
       const changed =

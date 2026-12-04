@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { CommitteeWithMembers } from "@/services/committeeService";
 import { committeeMeetingService, type CommitteeActivity } from "@/services/committeeMeetingService";
 import { committeeWorkService, type CommitteeProject } from "@/services/committeeWorkService";
+import { committeeReportService, type CommitteeGoal } from "@/services/committeeReportService";
 
 // Komite sayfasının "Faaliyetler" sekmesi: toplantılar, organizasyonlar,
 // etkinlikler. Yaklaşanlar ve geçmiş ayrı listelenir; ayrıntı ve toplantı
@@ -63,17 +64,20 @@ export function CommitteeActivities({ committee, periodId, permissions }: Commit
   const { toast } = useToast();
   const [activities, setActivities] = useState<CommitteeActivity[]>([]);
   const [projects, setProjects] = useState<CommitteeProject[]>([]);
+  const [goals, setGoals] = useState<CommitteeGoal[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [a, p] = await Promise.all([
+      const [a, p, g] = await Promise.all([
         committeeMeetingService.listActivities(committee.id, periodId),
         committeeWorkService.listProjects(committee.id, periodId),
+        committeeReportService.listGoals(periodId, committee.id),
       ]);
       setActivities(a);
       setProjects(p);
+      setGoals(g);
     } catch (e) {
       toast({ title: "Faaliyetler yüklenemedi", description: (e as Error).message, variant: "destructive" });
     }
@@ -153,6 +157,7 @@ export function CommitteeActivities({ committee, periodId, permissions }: Commit
           activity={null}
           projects={projects}
           members={committee.members}
+          goals={goals}
           onSave={async (input, inviteeIds) => {
             await committeeMeetingService.createActivity(committee.id, { ...input, inviteeIds });
             toast({
