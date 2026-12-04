@@ -9,6 +9,189 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      activity_periods: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          is_active: boolean
+          name: string
+          starts_on: string
+        }
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          is_active?: boolean
+          name: string
+          starts_on: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          starts_on?: string
+        }
+        Relationships: [
+
+        ]
+      }
+      board_positions: {
+        Row: {
+          created_at: string
+          id: string
+          organ: string
+          period_id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organ: string
+          period_id: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organ?: string
+          period_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "board_positions_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "activity_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "board_positions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      committee_members: {
+        Row: {
+          added_by: string | null
+          committee_id: string
+          created_at: string
+          id: string
+          period_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          added_by?: string | null
+          committee_id: string
+          created_at?: string
+          id?: string
+          period_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          committee_id?: string
+          created_at?: string
+          id?: string
+          period_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "committee_members_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_members_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_members_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "activity_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      committees: {
+        Row: {
+          annual_goal: string | null
+          color: string
+          created_at: string
+          duties: string[]
+          id: string
+          is_active: boolean
+          is_board_committee: boolean
+          name: string
+          purpose: string | null
+          slug: string
+          sort_order: number
+          special_project: string | null
+          updated_at: string
+          whatsapp_link: string | null
+        }
+        Insert: {
+          annual_goal?: string | null
+          color?: string
+          created_at?: string
+          duties?: string[]
+          id?: string
+          is_active?: boolean
+          is_board_committee?: boolean
+          name: string
+          purpose?: string | null
+          slug: string
+          sort_order?: number
+          special_project?: string | null
+          updated_at?: string
+          whatsapp_link?: string | null
+        }
+        Update: {
+          annual_goal?: string | null
+          color?: string
+          created_at?: string
+          duties?: string[]
+          id?: string
+          is_active?: boolean
+          is_board_committee?: boolean
+          name?: string
+          purpose?: string | null
+          slug?: string
+          sort_order?: number
+          special_project?: string | null
+          updated_at?: string
+          whatsapp_link?: string | null
+        }
+        Relationships: [
+
+        ]
+      }
       activity_points: {
         Row: {
           action_type: string
@@ -1875,6 +2058,15 @@ export type Database = {
       }
     }
     Functions: {
+      active_period_id: { Args: never; Returns: string }
+      can_view_all_committees: {
+        Args: { check_user_id: string }
+        Returns: boolean
+      }
+      can_view_committee: {
+        Args: { check_committee_id: string; check_user_id: string }
+        Returns: boolean
+      }
       decrement_media_likes: { Args: { media_id: string }; Returns: undefined }
       generate_order_number: { Args: never; Returns: string }
       get_home_stats: {
@@ -1904,6 +2096,15 @@ export type Database = {
         }[]
       }
       increment_media_likes: { Args: { media_id: string }; Returns: undefined }
+      is_committee_chair: {
+        Args: { check_committee_id: string; check_user_id: string }
+        Returns: boolean
+      }
+      is_committee_member: {
+        Args: { check_committee_id: string; check_user_id: string }
+        Returns: boolean
+      }
+      my_committee_access: { Args: never; Returns: Json }
       otp_verify: {
         Args: { p_code_hash: string; p_email: string; p_purpose: string }
         Returns: string
@@ -1913,6 +2114,10 @@ export type Database = {
         Returns: boolean
       }
       revoke_user_sessions: { Args: { p_user_id: string }; Returns: undefined }
+      set_committee_chair: {
+        Args: { p_actor_id: string; p_committee_id: string; p_user_id: string | null }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

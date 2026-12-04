@@ -1,7 +1,7 @@
 # Komite & Proje Takip Modülü — Plan
 
-> Durum: **PLAN** (kod yazılmadı). Kullanıcı kararları 2026-12-04 oturumunda alındı
-> (Bölüm 2). Açık sorular Bölüm 12'de — Faz 1'e başlamadan cevaplanmalı.
+> Durum: **ONAYLANDI — Faz 1 uygulanıyor.** Kullanıcı kararları 2026-12-04 oturumunda
+> iki turda alındı (Bölüm 2). Açık soru kalmadı.
 
 **Amaç:** EYMEDER komitelerinin ve genel dernek işlerinin proje, görev, faaliyet ve
 toplantılarını; sorumlular bazında, bir takvim üzerinde takip etmek. Komitelerin
@@ -42,13 +42,22 @@ Faaliyet Dönemi (YK dönemine bağlı, tek bir aktif dönem)
 | # | Soru | Karar |
 |---|---|---|
 | 1 | Görünürlük | Yalnızca **ilgili komitenin üyeleri ve YK** görür |
-| 2 | Katılım | **Sadece komite üyeleri** (yorum için bkz. Açık Soru A) |
+| 2 | Katılım | **Sadece komite üyeleri**; açık başvuru yok, **üyeleri yalnızca başkan ekler** (ikinci tur, A) |
 | 3 | Sorumlu | Her zaman **platformda kayıtlı** biri (`profiles`) |
 | 4 | Yetki | **Komite başkanı** kendi komitesinde her şeyi yönetir; **üyeler yalnızca kendi görevlerinin durumunu** günceller |
 | 5 | Toplantı | **Gündem, karar ve tutanak** kaydı istenir |
 | 6 | Bildirim | **Uygulama içi + e-posta** yeterli |
 | 7 | Dönem | **YK dönemine bağlı "faaliyet dönemi"** kavramı olacak |
 | 8 | Başlangıç verisi | Organizasyon şeması PDF'i (Bölüm 9) |
+| B | "YK" kapsamı | YK **asıl + yedek** üyeleri **ve Denetim Kurulu** (asıl + yedek) tüm komiteleri görür |
+| C | Platform admini | YK'da olmasa da **admin** (`roles.role = 'admin'`) tüm komite içeriğini görür; moderatör görmez |
+| D | YK yazma yetkisi | YK diğer komiteleri **sadece görür**; kendi işlerini "Yönetim Kurulu / Genel İşler" komitesinde yürütür |
+| E | Dönem | Mevcut YK dönemi **19.09.2026 – 19.09.2028** |
+| F | Tutanak | **Başkanın yayınlaması yeterli**, katılımcı onayı yok |
+
+Varsayım (E'den türetildi, itiraz gelmedikçe geçerli): **faaliyet yılı dönem
+yıldönümünden başlar** — 1. yıl 19.09.2026–18.09.2027, 2. yıl 19.09.2027–19.09.2028.
+Yıllık hedefler bu yıllara göre sayılır.
 
 Kararlardan çıkan zorunlu kurallar:
 - Görev sorumlusu **o komitenin üyesi** (ya da YK) olmak zorunda — aksi halde
@@ -66,14 +75,16 @@ Yeni, üçüncü bir yetki ekseni: **komite rolü** (`committee_members.role`) v
 | İşlem | Platform admin | YK üyesi | Komite başkanı | Komite üyesi | Diğer |
 |---|---|---|---|---|---|
 | Dönem, kurul kadrosu, komite tanımı, başkan atama | ✅ | — | — | — | — |
-| Komiteyi ve tüm içeriğini görme | ✅* | ✅ (tüm komiteler) | ✅ (kendi) | ✅ (kendi) | ❌ |
+| Komiteyi ve tüm içeriğini görme | ✅ | ✅ (tüm komiteler; YK + DK, asıl + yedek) | ✅ (kendi) | ✅ (kendi) | ❌ |
 | Komiteye üye ekleme/çıkarma | ✅ | — | ✅ (kendi) | — | — |
 | Hedef / proje / görev / faaliyet / toplantı oluşturma-düzenleme-silme | — | — | ✅ (kendi) | — | — |
 | Görev durumunu güncelleme | — | — | ✅ | ✅ (yalnızca **kendine atanmış** görev) | — |
 | Toplantı tutanağı ve kararlarını yazma | — | — | ✅ | — | — |
-| YK paneli / dönem raporu | ✅* | ✅ | — | — | — |
+| YK paneli / dönem raporu | ✅ | ✅ | — | — | — |
 
-\* Bkz. Açık Soru C — platform admini YK değilse içerik görsün mü?
+"Platform admin" = `roles.role = 'admin'`. Moderatör bu modülde yetkisizdir.
+YK üyeleri başka komitelerde yalnızca okur (karar D); bir YK üyesi aynı zamanda bir
+komitenin başkanıysa o komitede başkan yetkisiyle yazar.
 
 ## 4. Veri modeli (Supabase)
 
@@ -105,10 +116,11 @@ Tüm tablolar `public` şemasında, `committee_` / `meeting_` önekli. Zaman dam
 1. **Okuma: RLS ile client'tan.** SECURITY DEFINER yardımcılar
    (`security_hardening_step2` desenine uygun: `check_user_id = auth.uid()` koşulu
    ile, başkasının yetkisini sorgulama sızıntısı yok):
-   - `is_board_member(uid)` — aktif dönemde YK kadrosunda mı (+ Açık Soru B)
+   - `can_view_all_committees(uid)` — `is_admin(uid)` VEYA aktif dönemde
+     `board_positions`'ta herhangi bir kaydı var (YK/DK, asıl/yedek)
    - `is_committee_member(uid, committee_id)` — aktif dönemde üye mi
    - `is_committee_chair(uid, committee_id)`
-   - `can_view_committee(uid, committee_id)` = board OR member
+   - `can_view_committee(uid, committee_id)` = `can_view_all_committees` OR member
    Her tablonun SELECT politikası `can_view_committee(auth.uid(), committee_id)`.
    Alt tablolar (`meeting_*`, `committee_task_assignees`) için de aynı kontrol
    parent üzerinden — **self-referencing policy yazma** (42P17 dersi).
@@ -212,7 +224,7 @@ admin sekmesinden eklenir.
   komitenin başkanı (Okul & Mezun, Sponsorluk) — model destekliyor.
 - Banu Biçer Özkul 3, Serra Özkaya ve Melis Zararsız 2'şer komitede.
 - Kariyer & Mentorluk sorumlusu Yiğit Taşyumruk **Denetim Kurulu** başkanı; Eğitim
-  sorumlusu Aysın Gün **kurul dışı** — "YK" görünürlüğünün kapsamı için Açık Soru B.
+  sorumlusu Aysın Gün **kurul dışı**; ikisi de kendi komitesini başkan olarak yönetir (DK zaten tümünü görür, karar B).
 
 ## 10. Fazlar
 
@@ -237,23 +249,6 @@ admin sekmesinden eklenir.
   komite dışı) SELECT/INSERT denemeleri — komite dışı 0 satır, üye yazamaz.
 - **Playwright:** takvim, Kanban, toplantı sayfası ekran görüntüsü (mobil + masaüstü).
 
-## 12. Açık sorular (Faz 1'den önce)
+## 12. Açık sorular
 
-- **A. Katılım (karar 2):** "Sadece komite üyeleri" cevabını şöyle yorumladım:
-  açık başvuru butonu **yok**; üyeleri komite başkanı ekler. Ancak komite
-  metnindeki ilke "görev almak isteyen tüm üyelere açık sistem" diyor. Üyelerin
-  "Bu komitede görev almak istiyorum" talebi bırakıp başkanın onaylaması
-  (onaylanana kadar hiçbir içerik görünmez) istenir mi?
-- **B. "YK" görünürlüğü kimleri kapsar?** Öneri: YK **asıl + yedek** üyeleri
-  (yedeklerin çoğu zaten komite başkanı) tüm komiteleri görür. **Denetim Kurulu**
-  da (denetim görevi gereği) tüm komiteleri salt-okunur görsün mü?
-- **C. Platform adminleri:** YK'da olmayan bir admin/moderatör komite içeriğini
-  görsün mü, yoksa yalnızca yapı yönetimi (dönem, komite, başkan atama) mı yapsın?
-- **D. YK'nın yazma yetkisi:** YK üyeleri başka komitelerin içeriğini sadece mi
-  görür, yoksa düzenleyebilir de mi? (Öneri: sadece görür; kendi işlerini
-  "Yönetim Kurulu / Genel İşler" komitesinde yönetir.)
-- **E. Dönem tarihleri:** Mevcut YK döneminin başlangıç ve bitiş tarihi? Dönem
-  birden fazla yıl sürüyorsa yıllık hedefler hangi aylara göre sıfırlansın
-  (takvim yılı mı, Eylül–Ağustos mu)?
-- **F. Tutanak onayı:** Tutanağı başkan yazıp yayınlasın yeterli mi, yoksa
-  katılımcıların "onayladım" demesi mi gereksin?
+Yok — ilk turdaki A–F soruları 2026-12-04'te cevaplandı (Bölüm 2).
