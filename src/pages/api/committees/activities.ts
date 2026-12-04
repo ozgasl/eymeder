@@ -8,18 +8,28 @@ import {
   requireActivityChair,
   requireCommitteeChair,
 } from "@/lib/committeeAuth";
-import { ACTIVITY_KINDS, ACTIVITY_STATUSES, istanbulDate, istanbulTime } from "@/lib/committees/calendar";
+import {
+  ACTIVITY_KINDS,
+  ACTIVITY_STATUSES,
+  istanbulDate,
+  istanbulTime,
+  type ActivityKind,
+  type ActivityStatus,
+} from "@/lib/committees/calendar";
 import { invalidAssignees } from "@/lib/committees/tasks";
 import { auditDiff } from "@/lib/committees/audit";
 import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
 import { meetingInviteEmail } from "@/lib/committees/emails";
+import { syncPublishedEvent } from "@/lib/committees/eventPublish";
 import { meetingLink, notifyCommitteeUsers } from "@/lib/committees/notify";
+import { PUBLISHABLE_KINDS } from "@/lib/committees/publish";
 
 // Komite faaliyetleri (takvim): oluşturma (POST), düzenleme (PATCH), silme
 // (DELETE) — yalnızca komite başkanı. Toplantı oluşturulurken davet edilenler
 // meeting_attendees'e "davetli" olarak eklenir ve bildirim alır; toplantının
 // zamanı/yeri/durumu değişince davetlilere "toplantı değişti" bildirimi gider.
+// Faaliyet /events'e gönderilmişse (Faz 5a) bağlı etkinlik de eşitlenir.
 
 const isoSchema = z.string().datetime({ offset: true });
 
@@ -225,6 +235,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const { activity } = auth;
 
       if (req.method === "DELETE") {
+        if (activity.published_event_id) {
+          return res.status(409).json({ error: "Faaliyet Etkinlikler sayfasında. Silmeden önce oradan kaldırın." });
+        }
         // Gündem, yoklama, tutanak ve kararlar CASCADE ile silinir; karardan
         // doğmuş görevler kalır (source_decision_id NULL olur).
         const { error } = await supabaseAdmin.from("committee_activities").delete().eq("id", activity.id);
@@ -249,6 +262,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       if (body.projectId !== undefined && !(await validateProject(body.projectId, activity.committee_id, auth.periodId))) {
         return res.status(400).json({ error: "Proje bu komitenin aktif dönemine ait değil." });
+      }
+      if (
+        activity.published_event_id &&
+        body.kind !== undefined &&
+        !PUBLISHABLE_KINDS.includes(body.kind as ActivityKind)
+      ) {
+        return res.status(400).json({ error: "Etkinliklerde yayınlanan faaliyet toplantıya ya da son tarihe çevrilemez." });
       }
       if (body.goalId !== undefined && !(await validateGoal(body.goalId, activity.committee_id, auth.periodId))) {
         return res.status(400).json({ error: "Hedef bu komitenin aktif dönemine ait değil." });
@@ -282,6 +302,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           summary: body.title ?? activity.title,
           diff,
         });
+      }
+
+      if (activity.published_event_id) {
+        const publicView = (a: typeof activity) => ({
+          kind: a.kind as ActivityKind,
+          status: a.status as ActivityStatus,
+          title: a.title,
+          starts_at: a.starts_at,
+          location: a.location,
+          online_url: a.online_url,
+        });
+        await syncPublishedEvent(
+          activity.published_event_id,
+          publicView(activity),
+          publicView({ ...activity, ...update } as typeof activity),
+          auth.userId,
+        );
       }
 
       // Davetlileri ilgilendiren değişiklik: zaman, yer, bağlantı veya iptal.

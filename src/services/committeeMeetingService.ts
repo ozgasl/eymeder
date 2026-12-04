@@ -28,6 +28,7 @@ export interface CommitteeActivity {
   location: string | null;
   online_url: string | null;
   status: ActivityStatus;
+  published_event_id: string | null;
 }
 
 export interface CalendarActivity extends CommitteeActivity {
@@ -68,8 +69,18 @@ export interface MeetingMinutes {
   published_at: string | null;
 }
 
+/** Faaliyetten /events'e açılmış etkinlik (Faz 5a). */
+export interface PublishedEvent {
+  id: string;
+  is_approved: boolean | null;
+  description: string | null;
+  capacity: number | null;
+  attendees: { status: string | null }[];
+}
+
 export interface MeetingDetail extends CalendarActivity {
   period_id: string;
+  published_event: PublishedEvent | null;
   agenda: AgendaItem[];
   attendees: MeetingAttendee[];
   decisions: MeetingDecision[];
@@ -95,7 +106,7 @@ export interface ActivityInput {
 }
 
 const ACTIVITY_COLUMNS =
-  "id, committee_id, project_id, goal_id, kind, title, description, starts_at, ends_at, all_day, location, online_url, status";
+  "id, committee_id, project_id, goal_id, kind, title, description, starts_at, ends_at, all_day, location, online_url, status, published_event_id";
 const COMMITTEE_EMBED = "committee:committees(id, slug, name, color)";
 
 async function authHeader() {
@@ -161,17 +172,23 @@ export const committeeMeetingService = {
          agenda:meeting_agenda_items(id, position, title, notes),
          attendees:meeting_attendees(user_id, attendance),
          decisions:meeting_decisions(id, position, text, task_id),
-         minutes:meeting_minutes(body, published_at)`,
+         minutes:meeting_minutes(body, published_at),
+         published_event:events!committee_activities_published_event_id_fkey(id, is_approved, description, capacity, attendees:event_attendees(status))`,
       )
       .eq("id", activityId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return null;
-    const row = data as unknown as MeetingDetail & { minutes: MeetingMinutes | MeetingMinutes[] | null };
+    const row = data as unknown as MeetingDetail & {
+      minutes: MeetingMinutes | MeetingMinutes[] | null;
+      published_event: PublishedEvent | PublishedEvent[] | null;
+    };
+    const publishedEvent = Array.isArray(row.published_event) ? (row.published_event[0] ?? null) : row.published_event;
     const minutes = Array.isArray(row.minutes) ? (row.minutes[0] ?? null) : row.minutes;
     return {
       ...row,
       minutes,
+      published_event: publishedEvent ? { ...publishedEvent, attendees: publishedEvent.attendees ?? [] } : null,
       agenda: [...(row.agenda ?? [])].sort((a, b) => a.position - b.position),
       decisions: [...(row.decisions ?? [])].sort((a, b) => a.position - b.position),
       attendees: row.attendees ?? [],
@@ -203,6 +220,12 @@ export const committeeMeetingService = {
   updateActivity: (activityId: string, input: Partial<ActivityInput>) =>
     callApi("/api/committees/activities", "PATCH", { activityId, ...input }),
   deleteActivity: (activityId: string) => callApi("/api/committees/activities", "DELETE", { activityId }),
+
+  publishEvent: (activityId: string, input: { description: string | null; capacity: number | null }) =>
+    callApi("/api/committees/publish-event", "POST", { activityId, ...input }),
+  updatePublishedEvent: (activityId: string, input: { description: string | null; capacity: number | null }) =>
+    callApi("/api/committees/publish-event", "PATCH", { activityId, ...input }),
+  unpublishEvent: (activityId: string) => callApi("/api/committees/publish-event", "DELETE", { activityId }),
 
   saveAgenda: (activityId: string, items: { title: string; notes: string | null }[]) =>
     callApi("/api/committees/meetings/agenda", "POST", { activityId, items }),

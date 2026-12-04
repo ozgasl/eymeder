@@ -16,6 +16,10 @@ export const eventService = {
         profiles:member_profiles!events_organizer_id_fkey(id, full_name, avatar_url),
         event_attendees(count)
       `)
+      // Herkese açık liste yalnızca onaylı etkinlikler. RLS düzenleyiciye,
+      // yöneticilere ve komite etkinliğinde komiteye onaysızı da gösterir;
+      // onlar onaysız etkinliği admin panelinden / komite sayfasından görür.
+      .eq("is_approved", true)
       .order("event_date", { ascending: true });
 
     console.log("getEvents:", { data, error });
@@ -31,6 +35,7 @@ export const eventService = {
         profiles:member_profiles!events_organizer_id_fkey(id, full_name, avatar_url),
         event_attendees(count)
       `)
+      .eq("is_approved", true)
       .gte("event_date", new Date().toISOString())
       .order("event_date", { ascending: true })
       .limit(limit);
