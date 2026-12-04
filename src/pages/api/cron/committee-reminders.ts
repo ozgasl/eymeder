@@ -12,7 +12,7 @@ import {
   type DigestTask,
 } from "@/lib/committees/digest";
 import { dailyDigestEmail } from "@/lib/committees/emails";
-import { committeeTasksLink, notifyCommitteeRows } from "@/lib/committees/notify";
+import { notifyCommitteeRows, taskLink } from "@/lib/committees/notify";
 import { todayInIstanbul, type TaskStatus } from "@/lib/committees/tasks";
 
 // Günlük komite hatırlatmaları — Vercel Cron, her gün 05:00 UTC (08:00 TR).
@@ -125,7 +125,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         type: r.type,
         title: r.type === "gorev_yaklasiyor" ? "Görevin son tarihi yarın" : "Görevin son tarihi geçti",
         message: `${r.task.committee.name}: "${r.task.title}"`,
-        link: committeeTasksLink(r.task.committee.slug),
+        link: taskLink(r.task.id),
       })),
     );
 

@@ -5,7 +5,7 @@ import { isAuthError, loadCommitteeMemberIds, requireActivityChair } from "@/lib
 import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
 import { taskAssignedEmail } from "@/lib/committees/emails";
-import { committeeTasksLink, notifyCommitteeUsers } from "@/lib/committees/notify";
+import { notifyCommitteeUsers, taskLink } from "@/lib/committees/notify";
 import { invalidAssignees } from "@/lib/committees/tasks";
 
 // Kararı göreve dönüştür: başkan. Görev, toplantının projesine (varsa) bağlı,
@@ -94,7 +94,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .eq("id", activity.committee_id)
         .maybeSingle();
       if (committee) {
-        const link = committeeTasksLink(committee.slug);
+        const link = taskLink(task.id);
         await Promise.all([
           notifyCommitteeUsers(
             assigneeIds,

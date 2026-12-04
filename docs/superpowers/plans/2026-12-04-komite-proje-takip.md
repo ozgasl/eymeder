@@ -1,6 +1,6 @@
 # Komite & Proje Takip Modülü — Plan
 
-> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) tamam; Faz 5 dört ayrı PR olarak uygulanıyor (5a yayınlama, 5b yorum/ek, 5c e-posta tercihi, 5d zaman çizelgesi).** Kullanıcı kararları 2026-12-04 oturumunda
+> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) ve 5a (PR #62) tamam; 5b (yorum/ek) uygulanıyor, sonra 5c e-posta tercihi, 5d zaman çizelgesi.** Kullanıcı kararları 2026-12-04 oturumunda
 > iki turda alındı (Bölüm 2). Açık soru kalmadı.
 
 **Amaç:** EYMEDER komitelerinin ve genel dernek işlerinin proje, görev, faaliyet ve
@@ -252,6 +252,13 @@ seçilmedi. Diğer dördü sırayla ayrı PR:
   faaliyet silinemez (önce etkinlikten kaldırılır). DB trigger'ı staff olmayanın
   `is_approved`'ı değiştirmesini ve komiteye bağlı etkinliği istemciden düzenlemesini
   engeller.
+- **5b — Görev yorumları ve ekler.** Yeni görev sayfası `/komiteler/gorevler/[id]`
+  (görev bildirimleri artık buraya gider). Yorum ve dosyayı komite üyeleri ekler; YK/DK/
+  admin okur ve indirir (karar D). Yorumu yazanı düzenler, yazanı ya da başkan siler;
+  dosyada da aynı. Yeni yorumda sorumlular, başkan ve önceki yorumcular uygulama içi
+  bildirim alır (e-posta yok). Dosyalar özel `committee-files` bucket'ında; istemciye
+  storage politikası yok, yükleme/indirme API'nin verdiği imzalı URL'lerle. Sınır:
+  10 MB, görev başına 20 dosya; PDF, görsel, Office/LibreOffice, TXT, CSV (tür uzantıdan).
 
 ## 11. Test & doğrulama
 

@@ -7,7 +7,8 @@ import { auditDiff } from "@/lib/committees/audit";
 import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
 import { taskAssignedEmail } from "@/lib/committees/emails";
-import { committeeTasksLink, notifyCommitteeUsers } from "@/lib/committees/notify";
+import { notifyCommitteeUsers, taskLink } from "@/lib/committees/notify";
+import { removeTaskFiles } from "@/lib/committees/taskAccess";
 import { TASK_PRIORITIES, TASK_STATUSES, diffAssignees, invalidAssignees, nextCompletedAt, type TaskStatus } from "@/lib/committees/tasks";
 
 // Görev oluşturma (POST), düzenleme (PATCH), silme (DELETE): yalnızca komite
@@ -85,13 +86,14 @@ async function notifyAssigned(
   userIds: string[],
   actorId: string,
   committeeId: string,
+  taskId: string,
   taskTitle: string,
   dueOn: string | null,
 ) {
   if (userIds.length === 0) return;
   const { data: committee } = await supabaseAdmin.from("committees").select("slug, name").eq("id", committeeId).maybeSingle();
   if (!committee) return;
-  const link = committeeTasksLink(committee.slug);
+  const link = taskLink(taskId);
   await Promise.all([
     notifyCommitteeUsers(
       userIds,
@@ -164,7 +166,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       await Promise.all([
-        notifyAssigned(assigneeIds, auth.userId, body.committeeId, body.title, body.dueOn ?? null),
+        notifyAssigned(assigneeIds, auth.userId, body.committeeId, task.id, body.title, body.dueOn ?? null),
         logCommitteeAudit({
           committeeId: body.committeeId,
           periodId: auth.periodId,
@@ -199,6 +201,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       if (req.method === "DELETE") {
+        // Yorum/ek satırları CASCADE ile gider; depodaki dosyaları önce kaldır.
+        await removeTaskFiles([taskId]);
         const { error } = await supabaseAdmin.from("committee_tasks").delete().eq("id", taskId);
         if (error) throw new Error(error.message);
         await logCommitteeAudit({
@@ -277,7 +281,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             .insert(added.map((userId) => ({ task_id: taskId, user_id: userId })));
           if (iError) throw new Error(iError.message);
         }
-        await notifyAssigned(added, auth.userId, task.committee_id, body.title ?? task.title, dueOn);
+        await notifyAssigned(added, auth.userId, task.committee_id, task.id, body.title ?? task.title, dueOn);
       }
 
       return res.status(200).json({ ok: true });

@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/admin";
+export { taskLink } from "./links";
 
 // Komite modülünün uygulama içi bildirimleri. Yeni tür eklerken prod'daki
 // notifications_type_check kısıtı da genişletilmeli (bkz.
@@ -12,6 +13,7 @@ export type CommitteeNotificationType =
   | "gorev_tamamlandi"
   | "gorev_yaklasiyor"
   | "gorev_gecikti"
+  | "gorev_yorum"
   | "toplanti_daveti"
   | "toplanti_degisti"
   | "tutanak_yayinlandi"
@@ -57,7 +59,6 @@ export async function notifyCommitteeUsers(
 
 export const committeeLink = (slug: string) => `/komiteler/${encodeURIComponent(slug)}`;
 
-export const committeeTasksLink = (slug: string) => `${committeeLink(slug)}?sekme=gorevler`;
 export const meetingLink = (activityId: string) => `/komiteler/toplantilar/${encodeURIComponent(activityId)}`;
 
 /** Kişiye özel farklı bildirimler tek seferde (günlük hatırlatmalar). */

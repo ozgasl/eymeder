@@ -767,6 +767,26 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 5b: görev yorumları + dosya ekleri
+
+- Faz 5a PR #62 merge edildi (migration'ları prod'da).
+- Migration `20261209100000_committee_task_comments_files.sql`: `committee_task_comments`,
+  `committee_task_attachments` (ikisi de `committee_id` taşır → RLS `can_view_committee`;
+  yalnızca SELECT), özel bucket `committee-files` (10 MB, belge/görsel MIME listesi,
+  **storage.objects politikası YOK** — istemci dosyaya doğrudan erişemez).
+- Akış (`api/committees/tasks/attachments`): POST izin → `createSignedUploadUrl`; istemci
+  `uploadToSignedUrl`; PUT onay → yol `committee/task/` önekli mi (`pathBelongsTo`), boyut
+  depodan (`bucket.info`) → satır; GET → 60 sn imzalı indirme (`download: file_name`);
+  DELETE yükleyen/başkan. Görev silinirken `removeTaskFiles` depodaki dosyaları önce siler.
+  Onaylanmamış (PUT gelmemiş) yüklemeler depoda yetim kalabilir — ileride temizlik işi.
+- Yorumlar `api/committees/tasks/comments` (POST üye, PATCH yazan, DELETE yazan/başkan);
+  bildirim `gorev_yorum` (kısıtta 5a migration'ıyla zaten var).
+- Görev sayfası `/komiteler/gorevler/[id]`; kartlarda başlık oraya gider, başkana kalem
+  ikonuyla hızlı düzenleme; kartlarda yorum/dosya sayısı. `taskLink` (`src/lib/committees/links.ts`)
+  görev atama, tamamlama, karar→görev ve cron hatırlatmalarının bağlantısı oldu.
+- Kurallar `src/lib/committees/taskFiles.ts` (testli: uzantıdan tür, güvenli ad, yol
+  aidiyeti, alıcılar, yetkiler).
+
 ### 2026-12-04 — Komite modülü Faz 5a: faaliyeti /events'e yayınlama + bildirim kısıtı düzeltmesi
 
 - Faz 4 PR #61 merge edildi. Faz 5 kapsamı kullanıcıyla netleşti: 5a yayınlama, 5b görev

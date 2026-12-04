@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireCommitteeUser } from "@/lib/committeeAuth";
 import { logCommitteeAudit } from "@/lib/committees/auditLog";
-import { committeeTasksLink, notifyCommitteeUsers } from "@/lib/committees/notify";
+import { notifyCommitteeUsers, taskLink } from "@/lib/committees/notify";
 import { TASK_STATUSES, canChangeTaskStatus, nextCompletedAt, type TaskStatus } from "@/lib/committees/tasks";
 
 // Görev durumu değiştirme. Karar 4: başkan her görevde, üye yalnızca kendisine
@@ -82,7 +82,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             type: "gorev_tamamlandi",
             title: "Görev tamamlandı",
             message: `${committee.name}: "${task.title}"`,
-            link: committeeTasksLink(committee.slug),
+            link: taskLink(taskId),
           },
           auth.userId,
         );
