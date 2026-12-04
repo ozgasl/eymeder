@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/accordion";
 import { authService } from "@/services/authService";
 import { notificationService } from "@/services/notificationService";
+import { committeeService } from "@/services/committeeService";
+import { hasCommitteeModuleAccess } from "@/lib/committees/permissions";
 import { supabase } from "@/integrations/supabase/client";
 import { Bell, LogOut, User, Menu, X, ChevronDown, Instagram, Twitter, Linkedin, MessageCircle, Globe } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
@@ -157,6 +159,7 @@ export function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDernekUyesi, setIsDernekUyesi] = useState(false);
   const [isStaff, setIsStaff] = useState(false);
+  const [hasCommittees, setHasCommittees] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -167,6 +170,7 @@ export function Navigation() {
     if (!user) {
       setIsDernekUyesi(false);
       setIsStaff(false);
+      setHasCommittees(false);
       setAvatarUrl(null);
       return;
     }
@@ -174,10 +178,13 @@ export function Navigation() {
   }, [user]);
 
   const loadAccess = async (userId: string) => {
-    const [{ data: profile }, { data: roleRow }] = await Promise.all([
+    const [{ data: profile }, { data: roleRow }, committeeAccess] = await Promise.all([
       supabase.from("profiles").select("membership_tier, avatar_url").eq("id", userId).single(),
       supabase.from("roles").select("role").eq("user_id", userId).single(),
+      committeeService.getMyAccess(),
     ]);
+    // Komite modülü yalnızca komite üyeleri, YK/DK kadrosu ve adminler için.
+    setHasCommittees(hasCommitteeModuleAccess(committeeAccess));
     setIsDernekUyesi((profile as any)?.membership_tier === "dernek_uyesi");
     setAvatarUrl((profile as any)?.avatar_url ?? null);
     const role = (roleRow as any)?.role;
@@ -290,6 +297,12 @@ export function Navigation() {
           {isDernekUyesi && (
             <Link href="/directory" className="text-sm font-medium hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-sm px-2 py-1" role="menuitem">
               Üyeler
+            </Link>
+          )}
+
+          {hasCommittees && (
+            <Link href="/komiteler" className="text-sm font-medium hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-sm px-2 py-1" role="menuitem">
+              Komiteler
             </Link>
           )}
 
@@ -458,6 +471,16 @@ export function Navigation() {
                 role="menuitem"
               >
                 Üyeler
+              </Link>
+            )}
+            {hasCommittees && (
+              <Link
+                href="/komiteler"
+                className="block px-4 py-2 text-sm font-medium hover:bg-muted rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                onClick={() => setMobileMenuOpen(false)}
+                role="menuitem"
+              >
+                Komiteler
               </Link>
             )}
 

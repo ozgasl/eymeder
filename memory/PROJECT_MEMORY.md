@@ -767,6 +767,47 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite & Proje Takip modülü: plan + Faz 1 (PR #58)
+
+- **Plan**: `docs/superpowers/plans/2026-12-04-komite-proje-takip.md` — kullanıcı
+  kararları (iki tur), veri modeli, yetki matrisi, 5 faz. Yeni iş bu plana göre.
+- **Üçüncü yetki ekseni**: komite rolü (`committee_members.role` baskan/uye) +
+  kurul görevi (`board_positions`, YK/DK, asıl/yedek), dönem bazlı
+  (`activity_periods`, tek aktif dönem; 2026–2028: 19.09.2026–19.09.2028).
+  `roles.role` ve `membership_tier` ile karışmaz. Kural tek yerde:
+  `src/lib/committees/permissions.ts` (testli); SQL ikizi
+  `can_view_committee()` — biri değişirse öteki de.
+- **Görünürlük**: komite üyeleri + aktif dönem YK+DK (yedekler dahil) + `admin`
+  (moderatör DEĞİL). YK/admin başka komitede sadece okur; içerik ve üyeleri
+  yalnızca başkan yönetir; başkanı admin atar (`set_committee_chair()`, tek
+  transaction, sadece service_role).
+- **Yazma politikası YOK** (brand_code_usages deseni): tüm yazmalar
+  `src/pages/api/committees/**` ve `api/admin/committees/**` üzerinden,
+  `src/lib/committeeAuth.ts` ile. Faz 2'de "üye sadece kendi görevinin
+  durumunu günceller" kuralı da bu yüzden API'de (kolon RLS dersi).
+- **Yerel doğrulama**: migration + RLS senaryoları geçici Postgres 16'da stub
+  `auth.uid()` ile test edildi (başkan/üye 1 komite, DK yedek ve admin 14,
+  moderatör/dışarıdan 0, authenticated hiçbir tabloya yazamıyor).
+- **Kişisel veri repoda değil**: kurul kadrosu + komite üyeleri tek seferlik
+  seed SQL ile (normalize_place ile ad eşleştirme, idempotent, eşleşmeyeni
+  raporlar). Prod salt-okunur kontrol: 30 kişiden 22'si tam eşleşiyor,
+  "Buğday Bezen Çepel" platformda "Buğday Bezen" (soyadsız) kayıtlı, 7 kişi
+  kayıtsız (Kültür & Sanat başkanı Zeynep Aslı Çokşenim dahil).
+- **Prod (2026-12-04, kullanıcı onayıyla)**: migration Supabase MCP
+  `apply_migration` ile uygulandı (prod'daki ad: `committees_core`) ve
+  doğrulandı: 4 tabloda RLS açık + yalnızca SELECT politikası, authenticated
+  yalnızca SELECT, anon hiçbir şey, `set_committee_chair` sadece service_role.
+  Seed çalıştı: 13 başkan, 41 üyelik, 16 kurul görevi (YK 6+5, DK 3+2).
+  Kullanıcı onayları: "Buğday Bezen" kaydı = Buğday Bezen Çepel; Genel İşler
+  komitesi = başkan Orhun Güngördü + YK asıl/yedek üyeler.
+  Gerçek kullanıcı kimliğiyle (jwt claim + `SET LOCAL ROLE authenticated`,
+  ROLLBACK'li transaction) kontrol: üye 1 komite, DK üyesi 14, dışarıdaki 0.
+- **Bekleyen**: 7 kişi platformda kayıtlı değil, seed onları atladı: Zeynep
+  Aslı Çokşenim (Kültür & Sanat BAŞKANI + YK asıl → komite başkansız), Ali
+  Sinan Çiftlikli, Ata Sarıoğlu, Burak Akın (DK yedek), Damla Şahinoğlu, Ece
+  Doğramacı, Murat Cezmi İnce. Kaydolunca başkanı admin panelinden, üyeleri
+  komite başkanı ekler (ya da seed SQL tekrar çalıştırılır, idempotent).
+
 ### 2026-11-30 — Grup kategorisi alt seçimi (PR #53) + güvenlik denetimi, Adım 1
 
 - **PR #53 (merge, canlıda)**: Grup oluştururken Şehir/Sektör/Sınıf seçilince alt

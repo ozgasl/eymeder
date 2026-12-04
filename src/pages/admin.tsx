@@ -25,6 +25,7 @@ import { FonzipProbeCard } from "@/components/admin/FonzipProbeCard";
 import { FonzipLocationSyncCard } from "@/components/admin/FonzipLocationSyncCard";
 import { FonzipNameCheckCard } from "@/components/admin/FonzipNameCheckCard";
 import { AdminContentTab } from "@/components/admin/AdminContentTab";
+import { CommitteesAdminTab } from "@/components/admin/CommitteesAdminTab";
 import { supabase } from "@/integrations/supabase/client";
 import { buildSocialUrl, getSocialHandle } from "@/lib/socialLinks";
 import { 
@@ -54,7 +55,8 @@ import {
   Search,
   ArrowUp,
   ArrowDown,
-  ArrowUpDown
+  ArrowUpDown,
+  Network
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getBrandMapsLink } from "@/lib/brandLocation";
@@ -580,7 +582,7 @@ export default function AdminPage() {
 
             {/* SEKMELER */}
             <Tabs defaultValue="users" className="space-y-6">
-              <TabsList className="grid grid-cols-3 lg:grid-cols-8 gap-2">
+              <TabsList className="grid grid-cols-3 lg:grid-cols-9 gap-2">
                 <TabsTrigger value="users" className="flex items-center gap-2">
                   <Users className="h-4 w-4" />
                   Kullanıcılar
@@ -613,7 +615,16 @@ export default function AdminPage() {
                   <ShieldCheck className="h-4 w-4" />
                   Yetkiler
                 </TabsTrigger>
+                <TabsTrigger value="committees" className="flex items-center gap-2">
+                  <Network className="h-4 w-4" />
+                  Komiteler
+                </TabsTrigger>
               </TabsList>
+
+              {/* KOMİTELER (yalnızca admin; bileşen kendisi kontrol eder) */}
+              <TabsContent value="committees" className="mt-6">
+                <CommitteesAdminTab />
+              </TabsContent>
 
               {/* SEKME 2-4: ETKİNLİKLER, İŞ İLANLARI, HABERLER */}
               <TabsContent value="events" className="mt-6">

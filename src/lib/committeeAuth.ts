@@ -1,0 +1,105 @@
+import type { NextApiRequest } from "next";
+import { supabaseAdmin } from "@/integrations/supabase/admin";
+import { isAuthError, requireSignedIn, type MemberAuthError } from "@/lib/requireMember";
+import {
+  NO_COMMITTEE_ACCESS,
+  isBoardOrgan,
+  isBoardTitle,
+  isCommitteeRole,
+  resolveCommitteePermissions,
+  type BoardOrgan,
+  type BoardTitle,
+  type CommitteeAccess,
+  type CommitteePermissions,
+  type CommitteeRole,
+} from "@/lib/committees/permissions";
+
+// Sunucu tarafı komite yetki kontrolü. Komite tablolarında client'a hiç yazma
+// politikası olmadığı için (bkz. 20261204100000_committees_core.sql) her
+// yazma işlemi buradan geçer; menüdeki/sayfadaki kontroller yalnızca UX.
+
+export interface CommitteeAuthResult {
+  userId: string;
+  access: CommitteeAccess;
+}
+
+export interface CommitteeChairResult extends CommitteeAuthResult {
+  periodId: string;
+  permissions: CommitteePermissions;
+}
+
+/**
+ * my_committee_access() RPC'sinin sunucu ikizi: service role'de auth.uid() boş
+ * olduğu için aynı bilgiyi tablolardan okur. Kural tek yerde kalsın diye sonucu
+ * aynı CommitteeAccess şekline çevirir ve kararı permissions.ts verir.
+ */
+export async function loadCommitteeAccess(userId: string): Promise<CommitteeAccess> {
+  const [{ data: period, error: periodError }, { data: roleRow }] = await Promise.all([
+    supabaseAdmin
+      .from("activity_periods")
+      .select("id, name, starts_on, ends_on")
+      .eq("is_active", true)
+      .maybeSingle(),
+    supabaseAdmin.from("roles").select("role").eq("user_id", userId).maybeSingle(),
+  ]);
+
+  if (periodError) throw new Error(periodError.message);
+
+  const isAdmin = roleRow?.role === "admin";
+  if (!period) return { ...NO_COMMITTEE_ACCESS, isAdmin };
+
+  const [{ data: board, error: boardError }, { data: memberships, error: memberError }] = await Promise.all([
+    supabaseAdmin.from("board_positions").select("organ, title").eq("period_id", period.id).eq("user_id", userId),
+    supabaseAdmin.from("committee_members").select("committee_id, role").eq("period_id", period.id).eq("user_id", userId),
+  ]);
+
+  if (boardError) throw new Error(boardError.message);
+  if (memberError) throw new Error(memberError.message);
+
+  return {
+    period,
+    isAdmin,
+    board: (board ?? [])
+      .filter((b) => isBoardOrgan(b.organ) && isBoardTitle(b.title))
+      .map((b) => ({ organ: b.organ as BoardOrgan, title: b.title as BoardTitle })),
+    memberships: (memberships ?? [])
+      .filter((m) => isCommitteeRole(m.role))
+      .map((m) => ({ committeeId: m.committee_id, role: m.role as CommitteeRole })),
+  };
+}
+
+/** Yapı yönetimi (dönem, kurul kadrosu, komite tanımı, başkan atama): yalnızca admin. */
+export async function requireCommitteeAdmin(
+  req: NextApiRequest,
+): Promise<CommitteeAuthResult | MemberAuthError> {
+  const auth = await requireSignedIn(req);
+  if (isAuthError(auth)) return auth;
+
+  const access = await loadCommitteeAccess(auth.userId);
+  if (!access.isAdmin) {
+    return { error: "Bu işlem için admin yetkisi gerekiyor.", status: 403 };
+  }
+  return { userId: auth.userId, access };
+}
+
+/** Komite içeriği ve üyeleri: yalnızca o komitenin aktif dönem başkanı. */
+export async function requireCommitteeChair(
+  req: NextApiRequest,
+  committeeId: string,
+): Promise<CommitteeChairResult | MemberAuthError> {
+  const auth = await requireSignedIn(req);
+  if (isAuthError(auth)) return auth;
+
+  const access = await loadCommitteeAccess(auth.userId);
+  if (!access.period) {
+    return { error: "Aktif bir faaliyet dönemi tanımlı değil.", status: 409 };
+  }
+
+  const permissions = resolveCommitteePermissions(access, committeeId);
+  if (!permissions.isChair) {
+    return { error: "Bu işlemi yalnızca komite başkanı yapabilir.", status: 403 };
+  }
+  return { userId: auth.userId, access, periodId: access.period.id, permissions };
+}
+
+export { isAuthError };
