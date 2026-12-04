@@ -793,8 +793,20 @@ davranışın aynısını alıyor: boş küme.
   raporlar). Prod salt-okunur kontrol: 30 kişiden 22'si tam eşleşiyor,
   "Buğday Bezen Çepel" platformda "Buğday Bezen" (soyadsız) kayıtlı, 7 kişi
   kayıtsız (Kültür & Sanat başkanı Zeynep Aslı Çokşenim dahil).
-- **Durum**: migration prod'a henüz UYGULANMADI (kullanıcı onayı bekleniyor);
-  uygulanınca `my_committee_access()` ve tablolar `pg_policies` ile doğrulanmalı.
+- **Prod (2026-12-04, kullanıcı onayıyla)**: migration Supabase MCP
+  `apply_migration` ile uygulandı (prod'daki ad: `committees_core`) ve
+  doğrulandı: 4 tabloda RLS açık + yalnızca SELECT politikası, authenticated
+  yalnızca SELECT, anon hiçbir şey, `set_committee_chair` sadece service_role.
+  Seed çalıştı: 13 başkan, 41 üyelik, 16 kurul görevi (YK 6+5, DK 3+2).
+  Kullanıcı onayları: "Buğday Bezen" kaydı = Buğday Bezen Çepel; Genel İşler
+  komitesi = başkan Orhun Güngördü + YK asıl/yedek üyeler.
+  Gerçek kullanıcı kimliğiyle (jwt claim + `SET LOCAL ROLE authenticated`,
+  ROLLBACK'li transaction) kontrol: üye 1 komite, DK üyesi 14, dışarıdaki 0.
+- **Bekleyen**: 7 kişi platformda kayıtlı değil, seed onları atladı: Zeynep
+  Aslı Çokşenim (Kültür & Sanat BAŞKANI + YK asıl → komite başkansız), Ali
+  Sinan Çiftlikli, Ata Sarıoğlu, Burak Akın (DK yedek), Damla Şahinoğlu, Ece
+  Doğramacı, Murat Cezmi İnce. Kaydolunca başkanı admin panelinden, üyeleri
+  komite başkanı ekler (ya da seed SQL tekrar çalıştırılır, idempotent).
 
 ### 2026-11-30 — Grup kategorisi alt seçimi (PR #53) + güvenlik denetimi, Adım 1
 
