@@ -767,6 +767,35 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite & Proje Takip modülü: plan + Faz 1 (PR #58)
+
+- **Plan**: `docs/superpowers/plans/2026-12-04-komite-proje-takip.md` — kullanıcı
+  kararları (iki tur), veri modeli, yetki matrisi, 5 faz. Yeni iş bu plana göre.
+- **Üçüncü yetki ekseni**: komite rolü (`committee_members.role` baskan/uye) +
+  kurul görevi (`board_positions`, YK/DK, asıl/yedek), dönem bazlı
+  (`activity_periods`, tek aktif dönem; 2026–2028: 19.09.2026–19.09.2028).
+  `roles.role` ve `membership_tier` ile karışmaz. Kural tek yerde:
+  `src/lib/committees/permissions.ts` (testli); SQL ikizi
+  `can_view_committee()` — biri değişirse öteki de.
+- **Görünürlük**: komite üyeleri + aktif dönem YK+DK (yedekler dahil) + `admin`
+  (moderatör DEĞİL). YK/admin başka komitede sadece okur; içerik ve üyeleri
+  yalnızca başkan yönetir; başkanı admin atar (`set_committee_chair()`, tek
+  transaction, sadece service_role).
+- **Yazma politikası YOK** (brand_code_usages deseni): tüm yazmalar
+  `src/pages/api/committees/**` ve `api/admin/committees/**` üzerinden,
+  `src/lib/committeeAuth.ts` ile. Faz 2'de "üye sadece kendi görevinin
+  durumunu günceller" kuralı da bu yüzden API'de (kolon RLS dersi).
+- **Yerel doğrulama**: migration + RLS senaryoları geçici Postgres 16'da stub
+  `auth.uid()` ile test edildi (başkan/üye 1 komite, DK yedek ve admin 14,
+  moderatör/dışarıdan 0, authenticated hiçbir tabloya yazamıyor).
+- **Kişisel veri repoda değil**: kurul kadrosu + komite üyeleri tek seferlik
+  seed SQL ile (normalize_place ile ad eşleştirme, idempotent, eşleşmeyeni
+  raporlar). Prod salt-okunur kontrol: 30 kişiden 22'si tam eşleşiyor,
+  "Buğday Bezen Çepel" platformda "Buğday Bezen" (soyadsız) kayıtlı, 7 kişi
+  kayıtsız (Kültür & Sanat başkanı Zeynep Aslı Çokşenim dahil).
+- **Durum**: migration prod'a henüz UYGULANMADI (kullanıcı onayı bekleniyor);
+  uygulanınca `my_committee_access()` ve tablolar `pg_policies` ile doğrulanmalı.
+
 ### 2026-11-30 — Grup kategorisi alt seçimi (PR #53) + güvenlik denetimi, Adım 1
 
 - **PR #53 (merge, canlıda)**: Grup oluştururken Şehir/Sektör/Sınıf seçilince alt
