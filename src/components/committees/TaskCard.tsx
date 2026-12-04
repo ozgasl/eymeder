@@ -134,14 +134,14 @@ export function TaskCard({
               {due}
             </span>
           )}
-          {!!task.comment_count && (
+          {!href && !!task.comment_count && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground" title={`${task.comment_count} yorum`}>
               <MessageSquare className="h-3 w-3" aria-hidden="true" />
               {task.comment_count}
               <span className="sr-only">yorum</span>
             </span>
           )}
-          {!!task.attachment_count && (
+          {!href && !!task.attachment_count && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground" title={`${task.attachment_count} dosya`}>
               <Paperclip className="h-3 w-3" aria-hidden="true" />
               {task.attachment_count}
@@ -149,6 +149,24 @@ export function TaskCard({
             </span>
           )}
         </div>
+
+        {href && (
+          <Link
+            href={href}
+            className="flex items-center gap-2 rounded text-xs font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span className="flex items-center gap-1">
+              <MessageSquare className="h-3 w-3" aria-hidden="true" />
+              {task.comment_count ?? 0}
+            </span>
+            <span className="flex items-center gap-1">
+              <Paperclip className="h-3 w-3" aria-hidden="true" />
+              {task.attachment_count ?? 0}
+            </span>
+            <span>Yorumlar ve dosyalar</span>
+            <span className="sr-only">: &quot;{task.title}&quot; görev sayfası</span>
+          </Link>
+        )}
 
         {!hideAssignees && (
           <>

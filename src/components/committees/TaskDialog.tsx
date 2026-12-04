@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Loader2, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -30,6 +31,8 @@ interface TaskDialogProps {
   members: CommitteeMemberRow[];
   onSave: (input: TaskInput) => Promise<void>;
   onDelete?: () => Promise<void>;
+  /** Görev sayfası (yorumlar, dosyalar); düzenlemede bağlantı olarak gösterilir. */
+  pageHref?: string;
 }
 
 const emptyInput = (projectId: string | null): TaskInput => ({
@@ -43,7 +46,17 @@ const emptyInput = (projectId: string | null): TaskInput => ({
   assigneeIds: [],
 });
 
-export function TaskDialog({ open, onOpenChange, task, defaultProjectId, projects, members, onSave, onDelete }: TaskDialogProps) {
+export function TaskDialog({
+  open,
+  onOpenChange,
+  task,
+  defaultProjectId,
+  projects,
+  members,
+  onSave,
+  onDelete,
+  pageHref,
+}: TaskDialogProps) {
   const [form, setForm] = useState<TaskInput>(emptyInput(null));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +121,12 @@ export function TaskDialog({ open, onOpenChange, task, defaultProjectId, project
         <DialogHeader>
           <DialogTitle>{task ? "Görevi Düzenle" : "Yeni Görev"}</DialogTitle>
           <DialogDescription>Yeni atanan sorumlulara uygulama içi bildirim gider.</DialogDescription>
+          {task && pageHref && (
+            <Link href={pageHref} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+              Görev sayfası: yorumlar ve dosya ekleri
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">

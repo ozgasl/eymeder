@@ -324,6 +324,7 @@ export function CommitteeWork({ committee, periodId, userId, permissions, onOpen
             open={taskDialog.open}
             onOpenChange={(open) => setTaskDialog((d) => ({ ...d, open }))}
             task={taskDialog.task}
+            pageHref={taskDialog.task ? taskLink(taskDialog.task.id) : undefined}
             defaultProjectId={taskDialog.projectId}
             projects={projects}
             members={committee.members}
