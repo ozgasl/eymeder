@@ -1,7 +1,10 @@
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 
-// Komite modülünün uygulama içi bildirimleri. Sunucudan (service role) yazılır;
-// bildirim gönderilemedi diye asıl işlem geri alınmaz, sadece loglanır.
+// Komite modülünün uygulama içi bildirimleri. Yeni tür eklerken prod'daki
+// notifications_type_check kısıtı da genişletilmeli (bkz.
+// 20261208090000_notifications_committee_types.sql), yoksa satır reddedilir.
+// Sunucudan (service role) yazılır; bildirim gönderilemedi diye asıl işlem
+// geri alınmaz, sadece loglanır.
 export type CommitteeNotificationType =
   | "komite_uyelik"
   | "komite_baskanlik"
@@ -11,7 +14,9 @@ export type CommitteeNotificationType =
   | "gorev_gecikti"
   | "toplanti_daveti"
   | "toplanti_degisti"
-  | "tutanak_yayinlandi";
+  | "tutanak_yayinlandi"
+  | "etkinlik_onay"
+  | "etkinlik_degisti";
 
 export async function notifyCommitteeUser(params: {
   userId: string;

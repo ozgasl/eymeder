@@ -15,6 +15,7 @@ import {
   MeetingDecisions,
   MeetingMinutesSection,
 } from "@/components/committees/MeetingSections";
+import { PublishEventCard } from "@/components/committees/PublishEventCard";
 import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { ACTIVITY_KIND_LABELS, ACTIVITY_STATUS_LABELS } from "@/lib/committees/calendar";
@@ -199,6 +200,8 @@ export default function MeetingPage() {
                   {meeting.description && <p className="whitespace-pre-wrap pt-2 text-muted-foreground">{meeting.description}</p>}
                 </CardContent>
               </Card>
+
+              <PublishEventCard meeting={meeting} canEdit={canEdit} onSaved={load} />
 
               {isMeeting && <MeetingAgenda meeting={meeting} canEdit={canEdit} onSaved={load} />}
               {isMeeting && committee && (

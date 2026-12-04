@@ -72,6 +72,29 @@ export function minutesPublishedEmail(input: { title: string; committeeName: str
   };
 }
 
+export function eventApprovalEmail(input: {
+  title: string;
+  committeeName: string;
+  activity: { starts_at: string; ends_at: string | null; all_day: boolean };
+  url: string;
+}): EmailContent {
+  return {
+    subject: `Onay bekleyen etkinlik: ${input.title}`,
+    text: [
+      `${input.committeeName} komitesi bir faaliyetini sitenin Etkinlikler sayfasında yayınlamak istiyor.`,
+      "",
+      `Etkinlik: ${input.title}`,
+      `Zaman: ${formatActivityWhen(input.activity)}`,
+      "",
+      `Onaylamak için admin panelinde Etkinlikler sekmesini açın: ${input.url}`,
+      "",
+      "—",
+      "EYMEDER Komiteler",
+      "Bu e-posta site yönetici yetkiniz nedeniyle gönderildi.",
+    ].join("\n"),
+  };
+}
+
 function dueText(due: string, today: string): string {
   const diff = daysBetween(today, due);
   if (diff < 0) return `${-diff} gün gecikti`;

@@ -127,6 +127,7 @@ export type Database = {
           online_url: string | null
           period_id: string
           project_id: string | null
+          published_event_id: string | null
           starts_at: string
           status: string
           title: string
@@ -146,6 +147,7 @@ export type Database = {
           online_url?: string | null
           period_id: string
           project_id?: string | null
+          published_event_id?: string | null
           starts_at: string
           status?: string
           title: string
@@ -165,12 +167,20 @@ export type Database = {
           online_url?: string | null
           period_id?: string
           project_id?: string | null
+          published_event_id?: string | null
           starts_at?: string
           status?: string
           title?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "committee_activities_published_event_id_fkey"
+            columns: ["published_event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "committee_activities_goal_id_fkey"
             columns: ["goal_id"]

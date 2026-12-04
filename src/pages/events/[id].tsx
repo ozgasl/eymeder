@@ -156,6 +156,9 @@ export default function EventDetailPage() {
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="space-y-2">
+                    {event.is_approved !== true && (
+                      <Badge variant="secondary">Onay bekliyor — henüz herkese görünmüyor</Badge>
+                    )}
                     <CardTitle className="text-3xl font-heading">{event.title}</CardTitle>
                     <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">

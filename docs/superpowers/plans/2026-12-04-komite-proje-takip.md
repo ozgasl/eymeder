@@ -1,6 +1,6 @@
 # Komite & Proje Takip Modülü — Plan
 
-> Durum: **ONAYLANDI — Faz 1–3 (PR #58, #59, #60) tamam, Faz 4 uygulanıyor.** Kullanıcı kararları 2026-12-04 oturumunda
+> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) tamam; Faz 5 dört ayrı PR olarak uygulanıyor (5a yayınlama, 5b yorum/ek, 5c e-posta tercihi, 5d zaman çizelgesi).** Kullanıcı kararları 2026-12-04 oturumunda
 > iki turda alındı (Bölüm 2). Açık soru kalmadı.
 
 **Amaç:** EYMEDER komitelerinin ve genel dernek işlerinin proje, görev, faaliyet ve
@@ -237,6 +237,21 @@ admin sekmesinden eklenir.
 | **5. Genişleme** | Faaliyeti `/events`'e yayınlama, komiteler arası ortak proje, görev yorumları/dosya ekleri, e-posta tercihleri, Gantt/zaman çizelgesi | İhtiyaca göre |
 
 İlk 3 faz bitince sistem gerçek kullanıma hazırdır. Her faz ayrı PR.
+
+**Faz 5 kapsamı (kullanıcı kararı, 2026-12-04):** komiteler arası ortak proje
+seçilmedi. Diğer dördü sırayla ayrı PR:
+
+- **5a — Etkinliklere yayınlama.** Yalnızca planlanmış, bugün veya ileri tarihli
+  `organizasyon_buyuk` / `organizasyon_kucuk` / `etkinlik` / `diger` faaliyetler
+  (toplantı ve son tarih iç kayıttır). Başkan gönderir → onaysız `events` satırı
+  (organizer = başkan) → **admin/moderatör mevcut admin "Etkinlikler" sekmesinden
+  onaylar** (kullanıcı kararı: admin onayı). Başlık/tarih/yer faaliyetten gelir ve
+  faaliyet düzenlenince eşitlenir; iptal edilen faaliyetin etkinliği silinmez, başlığı
+  "İPTAL: " ile işaretlenir. Herkese açık açıklama ve kapasite yalnızca etkinlikte.
+  Zaman/yer değişir ya da iptal olursa katılacağını bildirenlere bildirim. Yayındaki
+  faaliyet silinemez (önce etkinlikten kaldırılır). DB trigger'ı staff olmayanın
+  `is_approved`'ı değiştirmesini ve komiteye bağlı etkinliği istemciden düzenlemesini
+  engeller.
 
 ## 11. Test & doğrulama
 

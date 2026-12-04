@@ -150,10 +150,11 @@ export interface ActivityRow {
   location: string | null;
   online_url: string | null;
   status: string;
+  published_event_id: string | null;
 }
 
 export const ACTIVITY_COLUMNS =
-  "id, committee_id, period_id, project_id, goal_id, kind, title, description, starts_at, ends_at, all_day, location, online_url, status";
+  "id, committee_id, period_id, project_id, goal_id, kind, title, description, starts_at, ends_at, all_day, location, online_url, status, published_event_id";
 
 /**
  * Faaliyet/toplantı üzerinde başkan işlemi: kaydı okur, isteği yapanın o

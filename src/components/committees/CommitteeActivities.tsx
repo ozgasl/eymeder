@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Loader2, MapPin, Plus, Video } from "lucide-react";
+import { CalendarDays, Globe, Loader2, MapPin, Plus, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,6 +52,12 @@ function ActivityRow({ activity }: { activity: CommitteeActivity }) {
       </div>
       <div className="flex flex-wrap gap-2 sm:justify-end">
         <Badge variant="outline">{ACTIVITY_KIND_LABELS[activity.kind]}</Badge>
+        {activity.published_event_id && (
+          <Badge variant="outline" className="gap-1">
+            <Globe className="h-3 w-3" aria-hidden="true" />
+            Etkinliklerde
+          </Badge>
+        )}
         {activity.status !== "planlandi" && (
           <Badge variant={cancelled ? "destructive" : "secondary"}>{ACTIVITY_STATUS_LABELS[activity.status]}</Badge>
         )}

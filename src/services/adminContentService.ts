@@ -36,16 +36,24 @@ interface KindConfig {
 const joinParts = (...parts: Array<string | null | undefined>) =>
   parts.filter((p) => p && String(p).trim()).join(" · ") || null;
 
+const committeeOf = (link: unknown): string | null => {
+  const row = (Array.isArray(link) ? link[0] : link) as { committee?: { name?: string } | null } | null | undefined;
+  return row?.committee?.name ? `${row.committee.name} komitesi` : null;
+};
+
 export const ADMIN_CONTENT_CONFIG: Record<AdminContentKind, KindConfig> = {
   events: {
     table: "events",
     visibleColumn: "is_approved",
-    select: "id, title, event_date, location, is_approved, organizer:member_profiles!events_organizer_id_fkey(full_name)",
+    // Komite faaliyetinden gönderilen etkinlikte komitenin adı da görünür
+    // (komite kayıtlarını RLS yalnızca admin'e gösterir; moderatörde boş gelir).
+    select:
+      "id, title, event_date, location, is_approved, organizer:member_profiles!events_organizer_id_fkey(full_name), committee_activity:committee_activities!committee_activities_published_event_id_fkey(committee:committees(name))",
     orderBy: "event_date",
     toItem: (row) => ({
       id: row.id,
       title: row.title,
-      detail: joinParts(row.location),
+      detail: joinParts(committeeOf(row.committee_activity), row.location),
       date: row.event_date,
       owner: row.organizer?.full_name ?? null,
       visible: row.is_approved === true,

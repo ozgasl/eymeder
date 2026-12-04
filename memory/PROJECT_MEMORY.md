@@ -767,6 +767,42 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 5a: faaliyeti /events'e yayınlama + bildirim kısıtı düzeltmesi
+
+- Faz 4 PR #61 merge edildi. Faz 5 kapsamı kullanıcıyla netleşti: 5a yayınlama, 5b görev
+  yorumu/ek, 5c e-posta tercihi, 5d zaman çizelgesi — ayrı PR'lar. Ortak proje yok.
+- **🔥 Bulunan prod hatası:** `notifications_type_check` ilk migration'dan beri yalnızca 7 türü
+  (`message`, `event_rsvp`, …) kabul ediyordu. Komite modülünün tüm uygulama içi bildirimleri
+  (komite_uyelik, gorev_atandi, toplanti_daveti, tutanak_yayinlandi, cron hatırlatmaları)
+  reddedildi; `notifyCommittee*` hatayı yalnızca logladığı için fark edilmedi (prod'da tablo
+  boştu). Düzeltme: `20261208090000_notifications_committee_types.sql` kısıtı eski 7 + komite
+  türleri + Faz 5 türleri (`gorev_yorum`, `etkinlik_onay`, `etkinlik_degisti`) ile yeniden kurar.
+  **Ders: yeni bildirim türü = bu kısıtı genişleten migration** (notify.ts başında not var).
+- Migration `20261208100000_committee_event_publish.sql`: `committee_activities.published_event_id`
+  (→ events, ON DELETE SET NULL, kısmi unique), `events_guard_member_update` trigger'ı (staff
+  olmayan `is_approved` değiştiremez; komiteye bağlı etkinliği istemciden düzenleyemez; service
+  role ve staff serbest), `committee_viewers_read_published_events` SELECT politikası (komiteyi
+  görebilen bağlı etkinliği onaysızken de görür).
+- Kural `src/lib/committees/publish.ts` (testli), sunucu `eventPublish.ts`, route
+  `api/committees/publish-event` (POST gönder / PATCH açıklama+kapasite / DELETE kaldır),
+  `activities.ts` PATCH'te eşitleme, DELETE'te yayındaysa 409. `/events` listeleri artık
+  `is_approved = true` filtreli (RLS onaysızı düzenleyiciye/staff'a/komiteye de gösteriyor).
+  Admin Etkinlikler sekmesinde komite adı görünür (embed, yalnız admin'e dolu gelir).
+- Yerel doğrulama: başkan kendi bağlı etkinliğini onaylayamıyor/düzenleyemiyor, bağsız
+  etkinliğinde onay değiştiremiyor; üye ve DK bağlı etkinliği görüyor, dışarıdan ve başka
+  komite görmüyor; moderatör her şeyi yapabiliyor; service role eşitleme çalışıyor;
+  etkinlik silinince bağlantı NULL.
+- **Prod (2026-12-04, kullanıcı onayıyla)**: iki migration `apply_migration` ile uygulandı
+  (prod adları `notifications_committee_types`, `committee_event_publish`). Kısıt 19 türü
+  içeriyor; kolon + kısmi unique index, trigger, yeni SELECT politikası mevcut; trigger
+  fonksiyonunda EXECUTE yalnızca postgres/service_role'da (trigger yine de çalışıyor).
+  Impersonation (BEGIN…ROLLBACK, gerçek kullanıcılar): başkan bağlı etkinliğini
+  onaylayamıyor/düzenleyemiyor, bağsız etkinliğinde onay değiştiremiyor; komite üyesi bağlı
+  etkinliği görüyor; kurul/komite dışı kullanıcı görmüyor; staff hepsini yapabiliyor;
+  `gorev_atandi` bildirimi artık yazılabiliyor. Test verisi geri alındı (events/test
+  faaliyeti/notifications 0). PostgREST embed ipuçları (`events!committee_activities_published_event_id_fkey`,
+  ters yön) prod API'de çözülüyor (anon'la 42501, PGRST200 değil).
+
 ### 2026-12-04 — Komite modülü Faz 4: hedefler, YK paneli, e-posta, günlük özet
 
 - Faz 3 PR #60 kullanıcı tarafından merge edildi; migration'ı prod'da
