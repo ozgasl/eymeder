@@ -786,6 +786,14 @@ davranışın aynısını alıyor: boş küme.
   görev atama, tamamlama, karar→görev ve cron hatırlatmalarının bağlantısı oldu.
 - Kurallar `src/lib/committees/taskFiles.ts` (testli: uzantıdan tür, güvenli ad, yol
   aidiyeti, alıcılar, yetkiler).
+- **Prod'a uygulandı (kullanıcı onayıyla, PR #63 merge'ünden önce).** Doğrulama: tablolar +
+  RLS, politika yalnızca SELECT/authenticated, anon'da yetki yok, 6 FK, bucket özel/10 MB/16 tür,
+  storage.objects'te bu bucket'ı anan politika yok. Taklit testi (`DO` bloğu `RAISE EXCEPTION`
+  ile biter → otomatik geri alma; Supabase MCP onay sorarsa kullanıcıya söyle): üye 1/1 görür,
+  dışarıdaki 0/0, ikisi de INSERT/UPDATE edemez, boş yorum ve 10 MB üstü reddedilir, görev
+  silinince yorumlar gider; kalıntı 0. Dışarıdan (anon anahtarı): doğrudan yükleme 403,
+  listeleme boş, public URL 400; embed ipuçları çözülüyor (42501, PGRST200 değil). İmzalı
+  yükleme/indirme uçtan uca denenmedi (ortamda service key yok) — preview'da elle denenmeli.
 
 ### 2026-12-04 — Komite modülü Faz 5a: faaliyeti /events'e yayınlama + bildirim kısıtı düzeltmesi
 

@@ -1,6 +1,6 @@
 # Komite & Proje Takip Modülü — Plan
 
-> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) ve 5a (PR #62) tamam; 5b (yorum/ek) uygulanıyor, sonra 5c e-posta tercihi, 5d zaman çizelgesi.** Kullanıcı kararları 2026-12-04 oturumunda
+> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) ve 5a (PR #62) tamam; 5b (yorum/ek, PR #63) migration prod'da, merge bekliyor, sonra 5c e-posta tercihi, 5d zaman çizelgesi.** Kullanıcı kararları 2026-12-04 oturumunda
 > iki turda alındı (Bölüm 2). Açık soru kalmadı.
 
 **Amaç:** EYMEDER komitelerinin ve genel dernek işlerinin proje, görev, faaliyet ve
