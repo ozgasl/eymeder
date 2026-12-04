@@ -80,6 +80,124 @@ export type Database = {
           },
         ]
       }
+      calendar_feed_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_feed_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      committee_activities: {
+        Row: {
+          all_day: boolean
+          committee_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          ends_at: string | null
+          id: string
+          kind: string
+          location: string | null
+          online_url: string | null
+          period_id: string
+          project_id: string | null
+          starts_at: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          all_day?: boolean
+          committee_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          online_url?: string | null
+          period_id: string
+          project_id?: string | null
+          starts_at: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          all_day?: boolean
+          committee_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          online_url?: string | null
+          period_id?: string
+          project_id?: string | null
+          starts_at?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "committee_activities_committee_id_fkey"
+            columns: ["committee_id"]
+            isOneToOne: false
+            referencedRelation: "committees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_activities_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_activities_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "activity_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "committee_activities_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "committee_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       committee_members: {
         Row: {
           added_by: string | null
@@ -258,6 +376,7 @@ export type Database = {
           period_id: string
           priority: string
           project_id: string | null
+          source_decision_id: string | null
           starts_on: string | null
           status: string
           title: string
@@ -274,6 +393,7 @@ export type Database = {
           period_id: string
           priority?: string
           project_id?: string | null
+          source_decision_id?: string | null
           starts_on?: string | null
           status?: string
           title: string
@@ -290,6 +410,7 @@ export type Database = {
           period_id?: string
           priority?: string
           project_id?: string | null
+          source_decision_id?: string | null
           starts_on?: string | null
           status?: string
           title?: string
@@ -1308,6 +1429,158 @@ export type Database = {
           {
             foreignKeyName: "media_likes_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_agenda_items: {
+        Row: {
+          activity_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          position: number
+          title: string
+        }
+        Insert: {
+          activity_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          position?: number
+          title: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          position?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_agenda_items_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "committee_activities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_attendees: {
+        Row: {
+          activity_id: string
+          attendance: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          activity_id: string
+          attendance?: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_id?: string
+          attendance?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_attendees_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "committee_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_attendees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_decisions: {
+        Row: {
+          activity_id: string
+          created_at: string
+          id: string
+          position: number
+          task_id: string | null
+          text: string
+        }
+        Insert: {
+          activity_id: string
+          created_at?: string
+          id?: string
+          position?: number
+          task_id?: string | null
+          text: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          id?: string
+          position?: number
+          task_id?: string | null
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_decisions_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "committee_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_decisions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "committee_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_minutes: {
+        Row: {
+          activity_id: string
+          body: string
+          published_at: string | null
+          published_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          activity_id: string
+          body?: string
+          published_at?: string | null
+          published_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activity_id?: string
+          body?: string
+          published_at?: string | null
+          published_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_minutes_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: true
+            referencedRelation: "committee_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_minutes_published_by_fkey"
+            columns: ["published_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

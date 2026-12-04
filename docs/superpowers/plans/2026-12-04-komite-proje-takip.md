@@ -1,6 +1,6 @@
 # Komite & Proje Takip Modülü — Plan
 
-> Durum: **ONAYLANDI — Faz 1 tamam (PR #58), Faz 2 uygulanıyor.** Kullanıcı kararları 2026-12-04 oturumunda
+> Durum: **ONAYLANDI — Faz 1 (PR #58) ve Faz 2 (PR #59) tamam, Faz 3 uygulanıyor.** Kullanıcı kararları 2026-12-04 oturumunda
 > iki turda alındı (Bölüm 2). Açık soru kalmadı.
 
 **Amaç:** EYMEDER komitelerinin ve genel dernek işlerinin proje, görev, faaliyet ve

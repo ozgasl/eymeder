@@ -6,7 +6,10 @@ export type CommitteeNotificationType =
   | "komite_uyelik"
   | "komite_baskanlik"
   | "gorev_atandi"
-  | "gorev_tamamlandi";
+  | "gorev_tamamlandi"
+  | "toplanti_daveti"
+  | "toplanti_degisti"
+  | "tutanak_yayinlandi";
 
 export async function notifyCommitteeUser(params: {
   userId: string;
@@ -48,3 +51,4 @@ export async function notifyCommitteeUsers(
 export const committeeLink = (slug: string) => `/komiteler/${encodeURIComponent(slug)}`;
 
 export const committeeTasksLink = (slug: string) => `${committeeLink(slug)}?sekme=gorevler`;
+export const meetingLink = (activityId: string) => `/komiteler/toplantilar/${encodeURIComponent(activityId)}`;

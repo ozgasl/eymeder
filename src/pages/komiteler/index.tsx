@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarRange, Crown, Eye, ListChecks, Loader2, Users } from "lucide-react";
+import { CalendarDays, CalendarRange, Crown, Eye, ListChecks, Loader2, Users } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Badge } from "@/components/ui/badge";
@@ -104,14 +104,22 @@ export default function CommitteesPage() {
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h1 className="text-3xl font-heading font-bold">Komiteler</h1>
-                  {mine.length > 0 && (
-                    <Button asChild>
-                      <Link href="/komiteler/islerim">
-                        <ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />
-                        İşlerim
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline">
+                      <Link href="/komiteler/takvim">
+                        <CalendarDays className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Takvim
                       </Link>
                     </Button>
-                  )}
+                    {mine.length > 0 && (
+                      <Button asChild>
+                        <Link href="/komiteler/islerim">
+                          <ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />
+                          İşlerim
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 {access.period && (
                   <p className="flex items-center gap-2 text-muted-foreground">

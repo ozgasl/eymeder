@@ -767,6 +767,43 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 3: takvim, toplantılar, ICS
+
+- Faz 2 PR #59 kullanıcı tarafından merge edildi; migration'ı prod'da
+  (`committee_projects_tasks`).
+- Migration `20261206100000_committee_activities_meetings.sql`: `committee_activities`
+  (takvimin kaynağı; toplantı da bir `kind`), `meeting_agenda_items`,
+  `meeting_attendees`, `meeting_minutes`, `meeting_decisions`,
+  `committee_tasks.source_decision_id`, `calendar_feed_tokens`.
+  **Tutanak taslağı RLS'te yalnızca başkana görünür** (`published_at IS NOT NULL OR
+  is_committee_chair`); `calendar_feed_tokens` hiçbir client rolüne açık değil
+  (politika yok + REVOKE). Token'ın kendisi saklanmaz, SHA-256 özeti.
+- Saat dilimi: Türkiye sabit UTC+3; form değerleri `istanbulLocalToIso` ile +03:00
+  ofsetiyle çevrilir, gösterim Intl + Europe/Istanbul (`src/lib/committees/calendar.ts`,
+  testli). Tüm gün faaliyet: starts_at/ends_at İstanbul gece yarısı, ends_at son gün
+  DAHİL. ICS üretimi `src/lib/committees/ics.ts` (UTC/DATE, kaçış, 75 sekizli katlama).
+- API: `api/committees/activities`, `meetings/{agenda,attendance,minutes,decisions,
+  decisions/to-task}` (hepsi başkan, `requireActivityChair` — geçmiş dönem kaydı
+  değiştirilemez), `calendar/token` (GET/POST/DELETE), `calendar/feed/[token]`
+  (`<token>.ics`, kimlik token; içerik her istekte güncel üyelikle hesaplanır:
+  üyesi olduğu komitelerin faaliyetleri + kendisine atanmış açık görevlerin son tarihi).
+  Bildirimler: `toplanti_daveti`, `toplanti_degisti`, `tutanak_yayinlandi`.
+- Arayüz: komite sayfasında Faaliyetler sekmesi, `/komiteler/toplantilar/[id]`
+  (gündem, katılım/yoklama, tutanak taslak/yayın, kararlar → görev, "Takvime ekle"
+  .ics indirme), `/komiteler/takvim` (ay/hafta/ajanda, komite/tür/"yalnızca benim"
+  filtreleri, mobilde ajanda ile açılır), İşlerim'e yaklaşan toplantılar + takvim
+  aboneliği kartı. Tutanak düz metin (markdown kütüphanesi yok).
+- Yerel doğrulama: migration iki kez (idempotent); RLS: başkan/üye/dışarıdan/DK
+  yedek/başka komite üyesi; taslak tutanak üyeye görünmüyor, yayından sonra görünüyor;
+  token tablosu hiçbir role okunmuyor; authenticated yazamıyor.
+- **Prod (2026-12-04, kullanıcı onayıyla)**: `apply_migration` ile uygulandı (prod'daki ad:
+  `committee_activities_meetings`). 6 tabloda RLS açık; 5'inde yalnızca SELECT politikası,
+  `calendar_feed_tokens`'ta politika ve anon/authenticated yetkisi yok. Gerçek kimliklerle
+  (ROLLBACK'li transaction, geçici test toplantısı): kurul dışı başkan her şeyi + taslak
+  tutanağı görüyor; aynı komitenin üyesi taslağı görmüyor, yayından sonra görüyor; DK
+  üyesi faaliyeti görüyor, taslağı görmüyor; başka komite üyesi ve dışarıdaki hiçbir şey
+  görmüyor; hiçbiri yazamıyor ve token tablosunu okuyamıyor. Test verisi geri alındı.
+
 ### 2026-12-04 — Komite modülü Faz 2: projeler, görevler, Kanban, İşlerim
 
 - Migration `20261205100000_committee_projects_tasks.sql`: `committee_projects`,
