@@ -781,6 +781,11 @@ davranışın aynısını alıyor: boş küme.
   Her e-postaya `withPrefsLink` ile `/profile#e-posta-tercihleri` alt bilgisi.
 - Kart `EmailPrefsCard` (profil sayfası, MembershipStatusCard altında); API `relevant`
   döner (komite modülü erişimi ya da admin/moderatör) → değilse kart gizli.
+- **Prod'a uygulandı (kullanıcı onayıyla, PR #64 merge'ünden önce).** Doğrulama: RLS açık,
+  tek politika SELECT/authenticated `user_id = auth.uid()`, authenticated'da yalnızca SELECT,
+  anon'da yetki yok (REST 42501), FK profiles cascade. Taklit testi (`DO` + `RAISE`, geri alındı):
+  kullanıcı yalnızca kendi satırını görür (1/2), UPDATE/INSERT reddedilir, anon reddedilir;
+  kalıntı 0.
 
 ### 2026-12-04 — Komite modülü Faz 5b: görev yorumları + dosya ekleri
 
