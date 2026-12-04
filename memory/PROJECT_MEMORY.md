@@ -767,6 +767,34 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 5b: görev yorumları + dosya ekleri
+
+- Faz 5a PR #62 merge edildi (migration'ları prod'da).
+- Migration `20261209100000_committee_task_comments_files.sql`: `committee_task_comments`,
+  `committee_task_attachments` (ikisi de `committee_id` taşır → RLS `can_view_committee`;
+  yalnızca SELECT), özel bucket `committee-files` (10 MB, belge/görsel MIME listesi,
+  **storage.objects politikası YOK** — istemci dosyaya doğrudan erişemez).
+- Akış (`api/committees/tasks/attachments`): POST izin → `createSignedUploadUrl`; istemci
+  `uploadToSignedUrl`; PUT onay → yol `committee/task/` önekli mi (`pathBelongsTo`), boyut
+  depodan (`bucket.info`) → satır; GET → 60 sn imzalı indirme (`download: file_name`);
+  DELETE yükleyen/başkan. Görev silinirken `removeTaskFiles` depodaki dosyaları önce siler.
+  Onaylanmamış (PUT gelmemiş) yüklemeler depoda yetim kalabilir — ileride temizlik işi.
+- Yorumlar `api/committees/tasks/comments` (POST üye, PATCH yazan, DELETE yazan/başkan);
+  bildirim `gorev_yorum` (kısıtta 5a migration'ıyla zaten var).
+- Görev sayfası `/komiteler/gorevler/[id]`; kartlarda başlık oraya gider, başkana kalem
+  ikonuyla hızlı düzenleme; kartlarda yorum/dosya sayısı. `taskLink` (`src/lib/committees/links.ts`)
+  görev atama, tamamlama, karar→görev ve cron hatırlatmalarının bağlantısı oldu.
+- Kurallar `src/lib/committees/taskFiles.ts` (testli: uzantıdan tür, güvenli ad, yol
+  aidiyeti, alıcılar, yetkiler).
+- **Prod'a uygulandı (kullanıcı onayıyla, PR #63 merge'ünden önce).** Doğrulama: tablolar +
+  RLS, politika yalnızca SELECT/authenticated, anon'da yetki yok, 6 FK, bucket özel/10 MB/16 tür,
+  storage.objects'te bu bucket'ı anan politika yok. Taklit testi (`DO` bloğu `RAISE EXCEPTION`
+  ile biter → otomatik geri alma; Supabase MCP onay sorarsa kullanıcıya söyle): üye 1/1 görür,
+  dışarıdaki 0/0, ikisi de INSERT/UPDATE edemez, boş yorum ve 10 MB üstü reddedilir, görev
+  silinince yorumlar gider; kalıntı 0. Dışarıdan (anon anahtarı): doğrudan yükleme 403,
+  listeleme boş, public URL 400; embed ipuçları çözülüyor (42501, PGRST200 değil). İmzalı
+  yükleme/indirme uçtan uca denenmedi (ortamda service key yok) — preview'da elle denenmeli.
+
 ### 2026-12-04 — Komite modülü Faz 5a: faaliyeti /events'e yayınlama + bildirim kısıtı düzeltmesi
 
 - Faz 4 PR #61 merge edildi. Faz 5 kapsamı kullanıcıyla netleşti: 5a yayınlama, 5b görev

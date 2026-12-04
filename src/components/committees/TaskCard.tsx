@@ -1,4 +1,5 @@
-import { CalendarClock, FolderKanban } from "lucide-react";
+import Link from "next/link";
+import { CalendarClock, FolderKanban, MessageSquare, Paperclip, Pencil } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,7 +53,9 @@ interface TaskCardProps {
   context?: React.ReactNode;
   canChangeStatus: boolean;
   onStatusChange: (status: TaskStatus) => void;
-  /** Başkan için: karta tıklayınca düzenleme. */
+  /** Görev sayfası (yorumlar, ekler). Verilirse başlık bu sayfaya gider. */
+  href?: string;
+  /** Başkan için: hızlı düzenleme (başlık yanında kalem). */
   onOpen?: () => void;
   busy?: boolean;
   /** İşlerim'de sorumlu zaten kullanıcının kendisi. */
@@ -67,6 +70,7 @@ export function TaskCard({
   context,
   canChangeStatus,
   onStatusChange,
+  href,
   onOpen,
   busy,
   hideAssignees,
@@ -78,7 +82,26 @@ export function TaskCard({
     <Card className={cn("shadow-sm", overdue && "border-destructive/60")}>
       <CardContent className="space-y-2 p-3">
         {context}
-        {onOpen ? (
+        {href ? (
+          <div className="flex items-start gap-1">
+            <Link
+              href={href}
+              className="block min-w-0 flex-1 rounded font-medium leading-snug hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {task.title}
+            </Link>
+            {onOpen && (
+              <button
+                type="button"
+                onClick={onOpen}
+                className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                aria-label={`"${task.title}" görevini düzenle`}
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ) : onOpen ? (
           <button
             type="button"
             onClick={onOpen}
@@ -111,7 +134,39 @@ export function TaskCard({
               {due}
             </span>
           )}
+          {!href && !!task.comment_count && (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground" title={`${task.comment_count} yorum`}>
+              <MessageSquare className="h-3 w-3" aria-hidden="true" />
+              {task.comment_count}
+              <span className="sr-only">yorum</span>
+            </span>
+          )}
+          {!href && !!task.attachment_count && (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground" title={`${task.attachment_count} dosya`}>
+              <Paperclip className="h-3 w-3" aria-hidden="true" />
+              {task.attachment_count}
+              <span className="sr-only">dosya</span>
+            </span>
+          )}
         </div>
+
+        {href && (
+          <Link
+            href={href}
+            className="flex items-center gap-2 rounded text-xs font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span className="flex items-center gap-1">
+              <MessageSquare className="h-3 w-3" aria-hidden="true" />
+              {task.comment_count ?? 0}
+            </span>
+            <span className="flex items-center gap-1">
+              <Paperclip className="h-3 w-3" aria-hidden="true" />
+              {task.attachment_count ?? 0}
+            </span>
+            <span>Yorumlar ve dosyalar</span>
+            <span className="sr-only">: &quot;{task.title}&quot; görev sayfası</span>
+          </Link>
+        )}
 
         {!hideAssignees && (
           <>

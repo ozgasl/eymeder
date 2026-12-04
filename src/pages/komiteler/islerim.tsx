@@ -16,6 +16,7 @@ import { formatActivityWhen } from "@/lib/committees/format";
 import type { CommitteePerson } from "@/services/committeeService";
 import { committeeMeetingService, type UpcomingMeeting } from "@/services/committeeMeetingService";
 import { committeeWorkService, type MyCommitteeTask } from "@/services/committeeWorkService";
+import { taskLink } from "@/lib/committees/links";
 
 // "İşlerim": aktif dönemde bana atanmış tüm komite görevleri, son tarihe göre
 // gruplanmış. Durumu buradan değiştirebilirim (karar 4: kendi görevim).
@@ -156,6 +157,7 @@ export default function MyCommitteeTasksPage() {
                         today={today}
                         people={NO_PEOPLE}
                         projectTitle={task.project?.title}
+                        href={taskLink(task.id)}
                         hideAssignees
                         context={
                           task.committee && (

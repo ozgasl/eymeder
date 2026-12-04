@@ -32,6 +32,9 @@ export interface CommitteeTask {
   completed_at: string | null;
   created_at: string;
   assignee_ids: string[];
+  /** Yalnızca komite görev listesinde dolu (Faz 5b). */
+  comment_count?: number;
+  attachment_count?: number;
 }
 
 export interface MyCommitteeTask extends CommitteeTask {
@@ -60,14 +63,21 @@ export interface TaskInput {
 }
 
 const PROJECT_COLUMNS = "id, committee_id, title, description, owner_id, status, starts_on, ends_on, created_at";
-const TASK_COLUMNS =
+export const TASK_COLUMNS =
   "id, committee_id, project_id, title, description, status, priority, starts_on, due_on, completed_at, created_at";
 
-type TaskRow = Omit<CommitteeTask, "assignee_ids"> & { assignees: { user_id: string }[] | null };
+type CountEmbed = { count: number }[] | null | undefined;
+export type TaskRow = Omit<CommitteeTask, "assignee_ids" | "comment_count" | "attachment_count"> & {
+  assignees: { user_id: string }[] | null;
+  comments?: CountEmbed;
+  files?: CountEmbed;
+};
 
-const toTask = <T extends TaskRow>({ assignees, ...rest }: T) => ({
+export const toTask = <T extends TaskRow>({ assignees, comments, files, ...rest }: T) => ({
   ...rest,
   assignee_ids: (assignees ?? []).map((a) => a.user_id),
+  ...(comments !== undefined ? { comment_count: comments?.[0]?.count ?? 0 } : {}),
+  ...(files !== undefined ? { attachment_count: files?.[0]?.count ?? 0 } : {}),
 });
 
 export const committeeWorkService = {
@@ -85,7 +95,9 @@ export const committeeWorkService = {
   async listTasks(committeeId: string, periodId: string): Promise<CommitteeTask[]> {
     const { data, error } = await supabase
       .from("committee_tasks")
-      .select(`${TASK_COLUMNS}, assignees:committee_task_assignees(user_id)`)
+      .select(
+        `${TASK_COLUMNS}, assignees:committee_task_assignees(user_id), comments:committee_task_comments(count), files:committee_task_attachments(count)`,
+      )
       .eq("committee_id", committeeId)
       .eq("period_id", periodId);
     if (error) throw new Error(error.message);

@@ -25,6 +25,7 @@ import {
 } from "@/lib/committees/tasks";
 import type { CommitteePerson, CommitteeWithMembers } from "@/services/committeeService";
 import { committeeWorkService, type CommitteeProject, type CommitteeTask } from "@/services/committeeWorkService";
+import { taskLink } from "@/lib/committees/links";
 
 // Komite sayfasının "Projeler" ve "Görevler" sekmeleri. <Tabs> içinde
 // kullanılır; iki sekme aynı veriyi paylaştığı için tek bileşende.
@@ -284,6 +285,7 @@ export function CommitteeWork({ committee, periodId, userId, permissions, onOpen
                         canChangeTaskStatus({ isChair: false, userId, assigneeIds: task.assignee_ids }))
                     }
                     onStatusChange={(s) => changeStatus(task, s)}
+                    href={taskLink(task.id)}
                     onOpen={canManage ? () => setTaskDialog({ open: true, task, projectId: task.project_id }) : undefined}
                     busy={busyTaskId === task.id}
                   />
@@ -322,6 +324,7 @@ export function CommitteeWork({ committee, periodId, userId, permissions, onOpen
             open={taskDialog.open}
             onOpenChange={(open) => setTaskDialog((d) => ({ ...d, open }))}
             task={taskDialog.task}
+            pageHref={taskDialog.task ? taskLink(taskDialog.task.id) : undefined}
             defaultProjectId={taskDialog.projectId}
             projects={projects}
             members={committee.members}
