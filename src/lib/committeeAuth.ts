@@ -102,4 +102,37 @@ export async function requireCommitteeChair(
   return { userId: auth.userId, access, periodId: access.period.id, permissions };
 }
 
+/**
+ * Aktif dönemde oturum açmış kullanıcı + komite yetkileri. Görev durumu gibi
+ * "başkan veya atanmış kişi" kararları route'ta, kaydı okuduktan sonra verilir.
+ */
+export async function requireCommitteeUser(
+  req: NextApiRequest,
+  committeeId: string,
+): Promise<CommitteeChairResult | MemberAuthError> {
+  const auth = await requireSignedIn(req);
+  if (isAuthError(auth)) return auth;
+
+  const access = await loadCommitteeAccess(auth.userId);
+  if (!access.period) {
+    return { error: "Aktif bir faaliyet dönemi tanımlı değil.", status: 409 };
+  }
+  const permissions = resolveCommitteePermissions(access, committeeId);
+  if (!permissions.canView) {
+    return { error: "Bu komiteye erişiminiz yok.", status: 403 };
+  }
+  return { userId: auth.userId, access, periodId: access.period.id, permissions };
+}
+
+/** Komitenin aktif dönem üye id'leri (başkan dahil): sorumlu/proje sahibi doğrulaması için. */
+export async function loadCommitteeMemberIds(committeeId: string, periodId: string): Promise<Set<string>> {
+  const { data, error } = await supabaseAdmin
+    .from("committee_members")
+    .select("user_id")
+    .eq("committee_id", committeeId)
+    .eq("period_id", periodId);
+  if (error) throw new Error(error.message);
+  return new Set((data ?? []).map((m) => m.user_id));
+}
+
 export { isAuthError };

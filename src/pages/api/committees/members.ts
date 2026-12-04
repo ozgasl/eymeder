@@ -88,6 +88,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const { error } = await supabaseAdmin.from("committee_members").delete().eq("id", row.id);
     if (error) throw new Error(error.message);
+
+    // Komiteden çıkan kişi görevleri artık göremez: bu komitedeki sorumluluklarını da kaldır.
+    const { data: taskIds } = await supabaseAdmin
+      .from("committee_tasks")
+      .select("id")
+      .eq("committee_id", committeeId)
+      .eq("period_id", auth.periodId);
+    if (taskIds && taskIds.length > 0) {
+      const { error: aError } = await supabaseAdmin
+        .from("committee_task_assignees")
+        .delete()
+        .eq("user_id", userId)
+        .in("task_id", taskIds.map((t) => t.id));
+      if (aError) console.error("committee assignee cleanup failed:", aError.message);
+    }
     return res.status(200).json({ ok: true });
   } catch (error: unknown) {
     console.error("committee members failed:", error);

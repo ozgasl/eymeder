@@ -65,7 +65,7 @@ const COMMITTEE_COLUMNS =
 const MEMBER_EMBED =
   "members:committee_members(id, role, user_id, created_at, period_id, member:member_profiles!committee_members_user_id_fkey(id, full_name, avatar_url))";
 
-async function callApi(path: string, method: "POST" | "DELETE", body: Record<string, unknown>) {
+export async function callApi(path: string, method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown>) {
   const { data: { session } } = await supabase.auth.getSession();
   const res = await fetch(path, {
     method,

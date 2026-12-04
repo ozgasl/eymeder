@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { CommitteeAccessDenied } from "@/components/committees/CommitteeAccessDenied";
+import { CommitteeWork } from "@/components/committees/CommitteeWork";
 import { MemberPicker, initials } from "@/components/committees/MemberPicker";
 import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
 import { useToast } from "@/hooks/use-toast";
@@ -31,17 +32,25 @@ import {
   type CommitteeWithMembers,
 } from "@/services/committeeService";
 
+const TABS = ["genel", "projeler", "gorevler", "uyeler"];
+
 export default function CommitteeDetailPage() {
   const router = useRouter();
   const slug = typeof router.query.slug === "string" ? router.query.slug : null;
   const { toast } = useToast();
-  const { loading: accessLoading, access } = useCommitteeAccess();
+  const { loading: accessLoading, user, access } = useCommitteeAccess();
 
   const [committee, setCommittee] = useState<CommitteeWithMembers | null>(null);
   const [loading, setLoading] = useState(true);
   const [people, setPeople] = useState<CommitteePerson[]>([]);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<CommitteeMemberRow | null>(null);
+  // ?sekme=gorevler: bildirim bağlantıları doğrudan ilgili sekmeyi açar.
+  const [tab, setTab] = useState("genel");
+  const requestedTab = typeof router.query.sekme === "string" ? router.query.sekme : null;
+  useEffect(() => {
+    if (requestedTab && TABS.includes(requestedTab)) setTab(requestedTab);
+  }, [requestedTab]);
 
   const permissions = useMemo(
     () => (committee ? resolveCommitteePermissions(access, committee.id) : null),
@@ -155,11 +164,23 @@ export default function CommitteeDetailPage() {
                 )}
               </div>
 
-              <Tabs defaultValue="genel">
-                <TabsList>
+              <Tabs value={tab} onValueChange={setTab}>
+                <TabsList className="flex h-auto w-full flex-wrap justify-start sm:w-auto">
                   <TabsTrigger value="genel">Genel</TabsTrigger>
+                  <TabsTrigger value="projeler">Projeler</TabsTrigger>
+                  <TabsTrigger value="gorevler">Görevler</TabsTrigger>
                   <TabsTrigger value="uyeler">Üyeler ({committee.members.length})</TabsTrigger>
                 </TabsList>
+
+                {access.period && user && (
+                  <CommitteeWork
+                    committee={committee}
+                    periodId={access.period.id}
+                    userId={user.id}
+                    permissions={permissions}
+                    onOpenTasks={() => setTab("gorevler")}
+                  />
+                )}
 
                 <TabsContent value="genel" className="mt-6 space-y-4">
                   {committee.purpose && (
@@ -274,7 +295,7 @@ export default function CommitteeDetailPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Üye komiteden çıkarılsın mı?</AlertDialogTitle>
             <AlertDialogDescription>
-              {removing?.member?.full_name} bu komitenin çalışmalarını artık göremeyecek.
+              {removing?.member?.full_name} bu komitenin çalışmalarını artık göremeyecek; bu komitedeki görev sorumlulukları da kaldırılır.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -767,6 +767,37 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 2: projeler, görevler, Kanban, İşlerim
+
+- Migration `20261205100000_committee_projects_tasks.sql`: `committee_projects`,
+  `committee_tasks` (projesiz görev = komitenin genel işi), `committee_task_assignees`.
+  Yine yalnızca SELECT politikası (`can_view_committee`); yazma API'de.
+  `CHECK ((status='tamamlandi') = (completed_at IS NOT NULL))` — durum değişen her
+  yazmada `nextCompletedAt()` kullan. Komite metnindeki "özel proje"ler aktif
+  dönemin ilk projeleri olarak seed'lenir (idempotent).
+- Kurallar `src/lib/committees/tasks.ts` (testli): gün hesapları **Europe/Istanbul**
+  (`todayInIstanbul`, `daysBetween` UTC tarih aritmetiği; sunucu UTC'de çalışıyor).
+- API: `api/committees/projects` + `api/committees/tasks` (POST/PATCH/DELETE,
+  yalnızca başkan), `api/committees/tasks/status` (başkan veya atanmış ÜYE).
+  Sorumlu/proje sahibi komitenin aktif dönem üyesi olmalı; geçmiş dönem kayıtları
+  değiştirilemez. Üye komiteden çıkarılınca o komitedeki sorumlulukları silinir.
+  Bildirimler: `gorev_atandi` (yeni atananlara), `gorev_tamamlandi` (başkana);
+  işlemi yapan kendine bildirim almaz.
+- Arayüz: komite sayfasında Projeler (ilerleme çubuğu) + Görevler (4 sütun Kanban,
+  durum seçimle değişir — sürükle-bırak yok) sekmeleri, `?sekme=gorevler` ile
+  doğrudan açılır; `/komiteler/islerim` son tarihe göre kovalanmış kendi görevlerim.
+  Kişi adları ayrı sorgu yerine sayfadaki üye listesinden eşlenir.
+- Yerel doğrulama: migration iki kez çalıştırıldı (idempotent), RLS senaryoları
+  (başkan/üye/dışarıdan/DK yedek/başka komite üyesi) ve completed_at kısıtı.
+- **Prod (2026-12-04, kullanıcı onayıyla)**: Supabase MCP `apply_migration` ile
+  uygulandı (prod'daki ad: `committee_projects_tasks`). 3 tabloda RLS açık + yalnızca
+  SELECT politikası; authenticated yalnızca SELECT (+ Supabase varsayılanı
+  REFERENCES/TRIGGER), anon hiçbir şey. 7 özel proje eklendi. Gerçek kimliklerle
+  (ROLLBACK'li transaction, geçici test görevi): spor başkanı/üyesi ve DK üyesi
+  görüyor, başka komitenin kurulda olmayan üyesi ve dışarıdaki görmüyor; kurulda
+  olmayan üye yalnızca kendi komitesinin projesini görüyor; hiçbiri yazamıyor.
+  Test görevi geri alındı (prod'da 0 görev).
+
 ### 2026-12-04 — Komite & Proje Takip modülü: plan + Faz 1 (PR #58)
 
 - **Plan**: `docs/superpowers/plans/2026-12-04-komite-proje-takip.md` — kullanıcı

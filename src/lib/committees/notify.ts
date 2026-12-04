@@ -2,7 +2,11 @@ import { supabaseAdmin } from "@/integrations/supabase/admin";
 
 // Komite modülünün uygulama içi bildirimleri. Sunucudan (service role) yazılır;
 // bildirim gönderilemedi diye asıl işlem geri alınmaz, sadece loglanır.
-export type CommitteeNotificationType = "komite_uyelik" | "komite_baskanlik";
+export type CommitteeNotificationType =
+  | "komite_uyelik"
+  | "komite_baskanlik"
+  | "gorev_atandi"
+  | "gorev_tamamlandi";
 
 export async function notifyCommitteeUser(params: {
   userId: string;
@@ -21,4 +25,26 @@ export async function notifyCommitteeUser(params: {
   if (error) console.error("committee notification failed:", error.message);
 }
 
+/** Aynı bildirimi birden çok kişiye; işlemi yapan kişi kendine bildirim almaz. */
+export async function notifyCommitteeUsers(
+  userIds: Iterable<string>,
+  params: Omit<Parameters<typeof notifyCommitteeUser>[0], "userId">,
+  exceptUserId?: string,
+): Promise<void> {
+  const ids = [...new Set(userIds)].filter((id) => id !== exceptUserId);
+  if (ids.length === 0) return;
+  const { error } = await supabaseAdmin.from("notifications").insert(
+    ids.map((userId) => ({
+      user_id: userId,
+      type: params.type,
+      title: params.title,
+      message: params.message,
+      link: params.link,
+    })),
+  );
+  if (error) console.error("committee notification failed:", error.message);
+}
+
 export const committeeLink = (slug: string) => `/komiteler/${encodeURIComponent(slug)}`;
+
+export const committeeTasksLink = (slug: string) => `${committeeLink(slug)}?sekme=gorevler`;
