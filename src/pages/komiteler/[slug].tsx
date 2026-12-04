@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CommitteeAccessDenied } from "@/components/committees/CommitteeAccessDenied";
 import { CommitteeActivities } from "@/components/committees/CommitteeActivities";
+import { CommitteeGoals } from "@/components/committees/CommitteeGoals";
+import { CommitteeHistory } from "@/components/committees/CommitteeHistory";
 import { CommitteeWork } from "@/components/committees/CommitteeWork";
 import { MemberPicker, initials } from "@/components/committees/MemberPicker";
 import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
@@ -33,7 +35,7 @@ import {
   type CommitteeWithMembers,
 } from "@/services/committeeService";
 
-const TABS = ["genel", "projeler", "gorevler", "faaliyetler", "uyeler"];
+const TABS = ["genel", "projeler", "gorevler", "faaliyetler", "hedefler", "uyeler"];
 
 export default function CommitteeDetailPage() {
   const router = useRouter();
@@ -171,6 +173,7 @@ export default function CommitteeDetailPage() {
                   <TabsTrigger value="projeler">Projeler</TabsTrigger>
                   <TabsTrigger value="gorevler">Görevler</TabsTrigger>
                   <TabsTrigger value="faaliyetler">Faaliyetler</TabsTrigger>
+                  <TabsTrigger value="hedefler">Hedefler</TabsTrigger>
                   <TabsTrigger value="uyeler">Üyeler ({committee.members.length})</TabsTrigger>
                 </TabsList>
 
@@ -185,6 +188,9 @@ export default function CommitteeDetailPage() {
                 )}
                 {access.period && (
                   <CommitteeActivities committee={committee} periodId={access.period.id} permissions={permissions} />
+                )}
+                {access.period && (
+                  <CommitteeGoals committeeId={committee.id} period={access.period} permissions={permissions} />
                 )}
 
                 <TabsContent value="genel" className="mt-6 space-y-4">
@@ -234,6 +240,7 @@ export default function CommitteeDetailPage() {
                       </Card>
                     )}
                   </div>
+                  <CommitteeHistory committeeId={committee.id} />
                 </TabsContent>
 
                 <TabsContent value="uyeler" className="mt-6 space-y-4">

@@ -126,3 +126,42 @@ export async function sendAccountExistsEmail(toEmail: string): Promise<void> {
     text,
   });
 }
+
+export interface PlainEmail {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+/**
+ * Birden çok düz metin e-posta (komite bildirimleri, günlük özet). Tek
+ * bağlantı havuzu; biri başarısız olursa diğerleri gönderilir. Geliştirmede
+ * (App Password yoksa) yalnızca sayıyı loglar — içerik kişisel veri taşır.
+ */
+export async function sendPlainEmails(messages: PlainEmail[]): Promise<{ sent: number; failed: number }> {
+  if (messages.length === 0) return { sent: 0, failed: 0 };
+  const appPassword = process.env.GMAIL_APP_PASSWORD;
+  if (!appPassword) {
+    if (isProduction()) throw new Error("GMAIL_APP_PASSWORD is not set");
+    console.warn(`[sendPlainEmails] GMAIL_APP_PASSWORD not set - would send ${messages.length} e-mail(s) (dev only)`);
+    return { sent: 0, failed: 0 };
+  }
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    pool: true,
+    maxConnections: 3,
+    auth: { user: GMAIL_SENDER_EMAIL, pass: appPassword },
+  });
+  try {
+    const results = await Promise.allSettled(
+      messages.map((m) =>
+        transporter.sendMail({ from: `EYMeder <${GMAIL_SENDER_EMAIL}>`, to: m.to, subject: m.subject, text: m.text }),
+      ),
+    );
+    const failed = results.filter((r) => r.status === "rejected");
+    for (const r of failed) console.error("[sendPlainEmails] send failed:", (r as PromiseRejectedResult).reason?.message);
+    return { sent: results.length - failed.length, failed: failed.length };
+  } finally {
+    transporter.close();
+  }
+}

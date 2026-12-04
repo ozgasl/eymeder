@@ -18,6 +18,7 @@ export interface CommitteeActivity {
   id: string;
   committee_id: string;
   project_id: string | null;
+  goal_id: string | null;
   kind: ActivityKind;
   title: string;
   description: string | null;
@@ -81,6 +82,7 @@ export interface UpcomingMeeting extends CalendarActivity {
 
 export interface ActivityInput {
   projectId: string | null;
+  goalId: string | null;
   kind: ActivityKind;
   title: string;
   description: string | null;
@@ -93,7 +95,7 @@ export interface ActivityInput {
 }
 
 const ACTIVITY_COLUMNS =
-  "id, committee_id, project_id, kind, title, description, starts_at, ends_at, all_day, location, online_url, status";
+  "id, committee_id, project_id, goal_id, kind, title, description, starts_at, ends_at, all_day, location, online_url, status";
 const COMMITTEE_EMBED = "committee:committees(id, slug, name, color)";
 
 async function authHeader() {

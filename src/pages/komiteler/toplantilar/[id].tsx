@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { ArrowLeft, CalendarDays, CalendarPlus, Eye, FolderKanban, Loader2, MapPin, Pencil, Video } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, Eye, FolderKanban, Loader2, MapPin, Pencil, Target, Video } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ import { resolveCommitteePermissions } from "@/lib/committees/permissions";
 import { committeeService, type CommitteeWithMembers } from "@/services/committeeService";
 import { committeeMeetingService, type MeetingDetail } from "@/services/committeeMeetingService";
 import { committeeWorkService, type CommitteeProject } from "@/services/committeeWorkService";
+import { committeeReportService, type CommitteeGoal } from "@/services/committeeReportService";
 
 // Faaliyet / toplantı sayfası. Toplantılarda gündem, katılım, tutanak ve
 // kararlar; diğer faaliyet türlerinde yalnızca bilgiler ve kararlar/tutanak
@@ -64,6 +65,7 @@ export default function MeetingPage() {
   const [meeting, setMeeting] = useState<MeetingDetail | null>(null);
   const [committee, setCommittee] = useState<CommitteeWithMembers | null>(null);
   const [projects, setProjects] = useState<CommitteeProject[]>([]);
+  const [goals, setGoals] = useState<CommitteeGoal[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
 
@@ -73,12 +75,14 @@ export default function MeetingPage() {
       const detail = await committeeMeetingService.getMeeting(id);
       setMeeting(detail);
       if (detail?.committee && access.period) {
-        const [{ data }, p] = await Promise.all([
+        const [{ data }, p, g] = await Promise.all([
           committeeService.getCommitteeBySlug(detail.committee.slug, access.period.id),
           committeeWorkService.listProjects(detail.committee_id, access.period.id),
+          committeeReportService.listGoals(access.period.id, detail.committee_id),
         ]);
         setCommittee(data);
         setProjects(p);
+        setGoals(g);
       }
     } catch (e) {
       toast({ title: "Faaliyet yüklenemedi", description: (e as Error).message, variant: "destructive" });
@@ -97,6 +101,7 @@ export default function MeetingPage() {
   // Geçmiş dönemin kaydı salt okunur (API de reddeder).
   const canEdit = !!permissions?.canManageContent && meeting?.period_id === access.period?.id;
   const projectTitle = meeting?.project_id ? projects.find((p) => p.id === meeting.project_id)?.title : null;
+  const goalTitle = meeting?.goal_id ? goals.find((g) => g.id === meeting.goal_id)?.title : null;
 
   if (accessLoading || loading) {
     return (
@@ -185,6 +190,12 @@ export default function MeetingPage() {
                       {projectTitle}
                     </p>
                   )}
+                  {goalTitle && (
+                    <p className="flex items-center gap-2">
+                      <Target className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      Hedef: {goalTitle}
+                    </p>
+                  )}
                   {meeting.description && <p className="whitespace-pre-wrap pt-2 text-muted-foreground">{meeting.description}</p>}
                 </CardContent>
               </Card>
@@ -215,6 +226,7 @@ export default function MeetingPage() {
           activity={meeting}
           projects={projects}
           members={committee.members}
+          goals={goals}
           onSave={async (input) => {
             await committeeMeetingService.updateActivity(meeting.id, input);
             toast({ title: "Faaliyet güncellendi" });

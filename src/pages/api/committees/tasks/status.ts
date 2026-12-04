@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireCommitteeUser } from "@/lib/committeeAuth";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { committeeTasksLink, notifyCommitteeUsers } from "@/lib/committees/notify";
 import { TASK_STATUSES, canChangeTaskStatus, nextCompletedAt, type TaskStatus } from "@/lib/committees/tasks";
 
@@ -52,6 +53,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .update({ status, completed_at: completedAt, updated_at: new Date().toISOString() })
       .eq("id", taskId);
     if (error) throw new Error(error.message);
+
+    await logCommitteeAudit({
+      committeeId: task.committee_id,
+      periodId: task.period_id,
+      actorId: auth.userId,
+      entity: "gorev",
+      entityId: taskId,
+      action: "durum",
+      summary: task.title,
+      diff: { status: [task.status, status] },
+    });
 
     if (status === "tamamlandi") {
       const [{ data: committee }, { data: chairs }] = await Promise.all([

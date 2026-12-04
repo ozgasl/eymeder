@@ -2,6 +2,9 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireActivityChair } from "@/lib/committeeAuth";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
+import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
+import { minutesPublishedEmail } from "@/lib/committees/emails";
 import { meetingLink, notifyCommitteeUsers } from "@/lib/committees/notify";
 
 // Tutanak: başkan taslak kaydeder (yalnızca başkan görür, bkz. RLS) ve
@@ -61,16 +64,48 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .eq("period_id", auth.periodId);
         recipients = (members ?? []).map((m) => m.user_id);
       }
-      await notifyCommitteeUsers(
-        recipients,
-        {
-          type: "tutanak_yayinlandi",
-          title: "Toplantı tutanağı yayınlandı",
-          message: `"${activity.title}"`,
-          link: meetingLink(activityId),
-        },
-        auth.userId,
-      );
+      const { data: committee } = await supabaseAdmin.from("committees").select("name").eq("id", activity.committee_id).maybeSingle();
+      await Promise.all([
+        notifyCommitteeUsers(
+          recipients,
+          {
+            type: "tutanak_yayinlandi",
+            title: "Toplantı tutanağı yayınlandı",
+            message: `"${activity.title}"`,
+            link: meetingLink(activityId),
+          },
+          auth.userId,
+        ),
+        emailCommitteeUsers(
+          recipients,
+          minutesPublishedEmail({
+            title: activity.title,
+            committeeName: committee?.name ?? "Komite",
+            url: siteLink(meetingLink(activityId)),
+          }),
+          auth.userId,
+        ),
+        logCommitteeAudit({
+          committeeId: activity.committee_id,
+          periodId: activity.period_id,
+          actorId: auth.userId,
+          entity: "tutanak",
+          entityId: activityId,
+          action: "yayinladi",
+          summary: activity.title,
+        }),
+      ]);
+    } else if (existing?.published_at) {
+      // Yayınlanmış tutanağın düzeltilmesi kayda geçer; taslak kaydı geçmez.
+      await logCommitteeAudit({
+        committeeId: activity.committee_id,
+        periodId: activity.period_id,
+        actorId: auth.userId,
+        entity: "tutanak",
+        entityId: activityId,
+        action: "guncelledi",
+        summary: activity.title,
+      });
     }
     return res.status(200).json({ ok: true, published: publish || !!existing?.published_at });
   } catch (error: unknown) {

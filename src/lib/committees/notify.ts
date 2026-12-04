@@ -7,6 +7,8 @@ export type CommitteeNotificationType =
   | "komite_baskanlik"
   | "gorev_atandi"
   | "gorev_tamamlandi"
+  | "gorev_yaklasiyor"
+  | "gorev_gecikti"
   | "toplanti_daveti"
   | "toplanti_degisti"
   | "tutanak_yayinlandi";
@@ -52,3 +54,18 @@ export const committeeLink = (slug: string) => `/komiteler/${encodeURIComponent(
 
 export const committeeTasksLink = (slug: string) => `${committeeLink(slug)}?sekme=gorevler`;
 export const meetingLink = (activityId: string) => `/komiteler/toplantilar/${encodeURIComponent(activityId)}`;
+
+/** Kişiye özel farklı bildirimler tek seferde (günlük hatırlatmalar). */
+export async function notifyCommitteeRows(
+  rows: { userId: string; type: CommitteeNotificationType; title: string; message: string; link: string }[],
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const { error } = await supabaseAdmin.from("notifications").insert(
+    rows.map((r) => ({ user_id: r.userId, type: r.type, title: r.title, message: r.message, link: r.link })),
+  );
+  if (error) {
+    console.error("committee notification failed:", error.message);
+    return 0;
+  }
+  return rows.length;
+}

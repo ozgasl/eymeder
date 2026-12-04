@@ -2,6 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import type { Database } from "@/integrations/supabase/database.types";
+import { auditDiff } from "@/lib/committees/audit";
+import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { isAuthError, loadCommitteeMemberIds, requireCommitteeChair } from "@/lib/committeeAuth";
 import { PROJECT_STATUSES } from "@/lib/committees/tasks";
 
@@ -85,6 +87,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .select("id")
         .single();
       if (error) throw new Error(error.message);
+      await logCommitteeAudit({
+        committeeId: body.committeeId,
+        periodId: auth.periodId,
+        actorId: auth.userId,
+        entity: "proje",
+        entityId: data.id,
+        action: "olusturdu",
+        summary: body.title,
+      });
       return res.status(200).json({ ok: true, id: data.id });
     }
 
@@ -95,7 +106,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const { data: project } = await supabaseAdmin
         .from("committee_projects")
-        .select("id, committee_id, period_id, starts_on, ends_on")
+        .select("id, committee_id, period_id, title, description, owner_id, status, starts_on, ends_on")
         .eq("id", projectId)
         .maybeSingle();
       if (!project) return res.status(404).json({ error: "Proje bulunamadı." });
@@ -110,6 +121,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         // Görevler ON DELETE CASCADE ile birlikte silinir.
         const { error } = await supabaseAdmin.from("committee_projects").delete().eq("id", projectId);
         if (error) throw new Error(error.message);
+        await logCommitteeAudit({
+          committeeId: project.committee_id,
+          periodId: project.period_id,
+          actorId: auth.userId,
+          entity: "proje",
+          entityId: projectId,
+          action: "sildi",
+          summary: project.title,
+        });
         return res.status(200).json({ ok: true });
       }
 
@@ -136,6 +156,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const { error } = await supabaseAdmin.from("committee_projects").update(update).eq("id", projectId);
       if (error) throw new Error(error.message);
+      const diff = auditDiff(project, update, ["title", "description", "owner_id", "status", "starts_on", "ends_on"]);
+      if (diff) {
+        await logCommitteeAudit({
+          committeeId: project.committee_id,
+          periodId: project.period_id,
+          actorId: auth.userId,
+          entity: "proje",
+          entityId: projectId,
+          action: body.status !== undefined && Object.keys(diff).length === 1 && diff.status ? "durum" : "guncelledi",
+          summary: body.title ?? project.title,
+          diff,
+        });
+      }
       return res.status(200).json({ ok: true });
     }
 

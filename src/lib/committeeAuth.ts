@@ -140,8 +140,10 @@ export interface ActivityRow {
   committee_id: string;
   period_id: string;
   project_id: string | null;
+  goal_id: string | null;
   kind: string;
   title: string;
+  description: string | null;
   starts_at: string;
   ends_at: string | null;
   all_day: boolean;
@@ -151,7 +153,7 @@ export interface ActivityRow {
 }
 
 export const ACTIVITY_COLUMNS =
-  "id, committee_id, period_id, project_id, kind, title, starts_at, ends_at, all_day, location, online_url, status";
+  "id, committee_id, period_id, project_id, goal_id, kind, title, description, starts_at, ends_at, all_day, location, online_url, status";
 
 /**
  * Faaliyet/toplantı üzerinde başkan işlemi: kaydı okur, isteği yapanın o
