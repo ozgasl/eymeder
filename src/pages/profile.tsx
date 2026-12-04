@@ -24,6 +24,7 @@ import { Combobox } from "@/components/Combobox";
 import { COUNTRY_NAMES, TURKEY, canonicalCountry } from "@/lib/countries";
 import { TURKISH_CITIES, canonicalTurkishCity } from "@/lib/turkishCities";
 import { MembershipStatusCard } from "@/components/MembershipStatusCard";
+import { EmailPrefsCard } from "@/components/committees/EmailPrefsCard";
 
 interface UniversityEntry {
   university: string;
@@ -267,6 +268,7 @@ export default function ProfilePage() {
         <Navigation />
         <main className="container py-8" role="main">
           <MembershipStatusCard tier={membershipTier} fonzipCheckedAt={fonzipCheckedAt} />
+          <EmailPrefsCard />
           <Card className="max-w-3xl mx-auto">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
