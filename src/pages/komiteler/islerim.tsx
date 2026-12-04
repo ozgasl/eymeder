@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ListChecks, Loader2 } from "lucide-react";
+import { SEO } from "@/components/SEO";
+import { Navigation } from "@/components/Navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { CommitteeAccessDenied } from "@/components/committees/CommitteeAccessDenied";
+import { TaskCard } from "@/components/committees/TaskCard";
+import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
+import { useToast } from "@/hooks/use-toast";
+import { MY_TASK_BUCKET_LABELS, groupMyTasks, todayInIstanbul, type TaskStatus } from "@/lib/committees/tasks";
+import type { CommitteePerson } from "@/services/committeeService";
+import { committeeWorkService, type MyCommitteeTask } from "@/services/committeeWorkService";
+
+// "İşlerim": aktif dönemde bana atanmış tüm komite görevleri, son tarihe göre
+// gruplanmış. Durumu buradan değiştirebilirim (karar 4: kendi görevim).
+
+const NO_PEOPLE = new Map<string, CommitteePerson>();
+
+export default function MyCommitteeTasksPage() {
+  const { toast } = useToast();
+  const { loading: accessLoading, user, access } = useCommitteeAccess();
+  const [tasks, setTasks] = useState<MyCommitteeTask[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
+  const today = todayInIstanbul();
+
+  const load = useCallback(async () => {
+    if (!user || !access.period) return;
+    try {
+      setTasks(await committeeWorkService.listMyTasks(user.id, access.period.id));
+    } catch (e) {
+      toast({ title: "Görevler yüklenemedi", description: (e as Error).message, variant: "destructive" });
+    }
+  }, [user, access.period, toast]);
+
+  useEffect(() => {
+    if (accessLoading) return;
+    load().finally(() => setLoading(false));
+  }, [accessLoading, load]);
+
+  const groups = useMemo(() => groupMyTasks(tasks, today), [tasks, today]);
+  const memberOf = useMemo(() => new Set(access.memberships.map((m) => m.committeeId)), [access.memberships]);
+
+  const changeStatus = async (task: MyCommitteeTask, status: TaskStatus) => {
+    setBusyTaskId(task.id);
+    setTasks((list) => list.map((t) => (t.id === task.id ? { ...t, status } : t)));
+    try {
+      await committeeWorkService.setTaskStatus(task.id, status);
+    } catch (e) {
+      toast({ title: "Durum değiştirilemedi", description: (e as Error).message, variant: "destructive" });
+      await load();
+    } finally {
+      setBusyTaskId(null);
+    }
+  };
+
+  if (accessLoading || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <SEO title="İşlerim - Komiteler - Mezunlar Derneği" description="Bana atanmış komite görevleri" />
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        {!access.period || access.memberships.length === 0 ? (
+          <CommitteeAccessDenied />
+        ) : (
+          <main className="container py-8">
+            <div className="max-w-5xl mx-auto space-y-6">
+              <Button asChild variant="ghost" size="sm" className="-ml-2">
+                <Link href="/komiteler">
+                  <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
+                  Komiteler
+                </Link>
+              </Button>
+              <h1 className="flex items-center gap-2 text-3xl font-heading font-bold">
+                <ListChecks className="h-7 w-7 text-primary" aria-hidden="true" />
+                İşlerim
+              </h1>
+
+              {groups.length === 0 && (
+                <Card>
+                  <CardContent className="p-6 text-muted-foreground">
+                    Bu dönem size atanmış bir görev yok. Görevleri komite başkanları atar.
+                  </CardContent>
+                </Card>
+              )}
+
+              {groups.map((group) => (
+                <section key={group.bucket} aria-labelledby={`bucket-${group.bucket}`} className="space-y-3">
+                  <h2
+                    id={`bucket-${group.bucket}`}
+                    className={group.bucket === "gecikmis" ? "text-lg font-semibold text-destructive" : "text-lg font-semibold"}
+                  >
+                    {MY_TASK_BUCKET_LABELS[group.bucket]} ({group.tasks.length})
+                  </h2>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {group.tasks.map((task) => (
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        today={today}
+                        people={NO_PEOPLE}
+                        projectTitle={task.project?.title}
+                        hideAssignees
+                        context={
+                          task.committee && (
+                            <Link
+                              href={`/komiteler/${encodeURIComponent(task.committee.slug)}?sekme=gorevler`}
+                              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:underline"
+                            >
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: task.committee.color }}
+                                aria-hidden="true"
+                              />
+                              {task.committee.name}
+                            </Link>
+                          )
+                        }
+                        canChangeStatus={memberOf.has(task.committee_id)}
+                        onStatusChange={(s) => changeStatus(task, s)}
+                        busy={busyTaskId === task.id}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </main>
+        )}
+      </div>
+    </>
+  );
+}

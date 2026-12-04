@@ -1,0 +1,154 @@
+import { CalendarClock, FolderKanban } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { initials } from "@/components/committees/MemberPicker";
+import {
+  TASK_PRIORITY_LABELS,
+  TASK_STATUSES,
+  TASK_STATUS_LABELS,
+  dueLabel,
+  isOverdue,
+  type TaskStatus,
+} from "@/lib/committees/tasks";
+import { cn } from "@/lib/utils";
+import type { CommitteePerson } from "@/services/committeeService";
+import type { CommitteeTask } from "@/services/committeeWorkService";
+
+export function TaskStatusSelect({
+  value,
+  onChange,
+  disabled,
+  label,
+}: {
+  value: TaskStatus;
+  onChange: (status: TaskStatus) => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as TaskStatus)} disabled={disabled}>
+      <SelectTrigger className="h-8 w-full text-xs" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {TASK_STATUSES.map((s) => (
+          <SelectItem key={s} value={s}>
+            {TASK_STATUS_LABELS[s]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+interface TaskCardProps {
+  task: CommitteeTask;
+  today: string;
+  people: ReadonlyMap<string, CommitteePerson>;
+  projectTitle?: string | null;
+  /** Ek başlık satırı (ör. İşlerim'de komite adı). */
+  context?: React.ReactNode;
+  canChangeStatus: boolean;
+  onStatusChange: (status: TaskStatus) => void;
+  /** Başkan için: karta tıklayınca düzenleme. */
+  onOpen?: () => void;
+  busy?: boolean;
+  /** İşlerim'de sorumlu zaten kullanıcının kendisi. */
+  hideAssignees?: boolean;
+}
+
+export function TaskCard({
+  task,
+  today,
+  people,
+  projectTitle,
+  context,
+  canChangeStatus,
+  onStatusChange,
+  onOpen,
+  busy,
+  hideAssignees,
+}: TaskCardProps) {
+  const overdue = isOverdue(task, today);
+  const due = task.status === "tamamlandi" ? null : dueLabel(task.due_on, today);
+
+  return (
+    <Card className={cn("shadow-sm", overdue && "border-destructive/60")}>
+      <CardContent className="space-y-2 p-3">
+        {context}
+        {onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="block w-full text-left font-medium leading-snug hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            {task.title}
+          </button>
+        ) : (
+          <p className="font-medium leading-snug">{task.title}</p>
+        )}
+
+        {projectTitle && (
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <FolderKanban className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{projectTitle}</span>
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {task.priority === "yuksek" && <Badge variant="destructive">{TASK_PRIORITY_LABELS.yuksek}</Badge>}
+          {task.priority === "dusuk" && <Badge variant="outline">{TASK_PRIORITY_LABELS.dusuk}</Badge>}
+          {due && (
+            <span
+              className={cn(
+                "flex items-center gap-1 text-xs",
+                overdue ? "font-medium text-destructive" : "text-muted-foreground",
+              )}
+            >
+              <CalendarClock className="h-3 w-3" aria-hidden="true" />
+              {due}
+            </span>
+          )}
+        </div>
+
+        {!hideAssignees && (
+          <>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex -space-x-2">
+            {task.assignee_ids.length === 0 && <span className="text-xs text-muted-foreground">Sorumlu yok</span>}
+            {task.assignee_ids.slice(0, 4).map((id) => {
+              const person = people.get(id);
+              return (
+                <Avatar key={id} className="h-6 w-6 border-2 border-background" title={person?.full_name ?? undefined}>
+                  <AvatarImage src={person?.avatar_url ?? undefined} alt="" />
+                  <AvatarFallback className="text-[10px]">{initials(person?.full_name)}</AvatarFallback>
+                </Avatar>
+              );
+            })}
+            {task.assignee_ids.length > 4 && (
+              <span className="pl-3 text-xs text-muted-foreground">+{task.assignee_ids.length - 4}</span>
+            )}
+          </div>
+        </div>
+        <span className="sr-only">
+          Sorumlular: {task.assignee_ids.map((id) => people.get(id)?.full_name ?? "üye").join(", ") || "yok"}
+        </span>
+          </>
+        )}
+
+        {canChangeStatus ? (
+          <TaskStatusSelect
+            value={task.status}
+            onChange={onStatusChange}
+            disabled={busy}
+            label={`"${task.title}" görevinin durumu`}
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">{TASK_STATUS_LABELS[task.status]}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

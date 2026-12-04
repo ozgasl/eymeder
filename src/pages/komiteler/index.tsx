@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarRange, Crown, Eye, Loader2, Users } from "lucide-react";
+import { CalendarRange, Crown, Eye, ListChecks, Loader2, Users } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CommitteeAccessDenied } from "@/components/committees/CommitteeAccessDenied";
 import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
@@ -101,7 +102,17 @@ export default function CommitteesPage() {
           <main className="container py-8">
             <div className="max-w-6xl mx-auto space-y-8">
               <div className="space-y-2">
-                <h1 className="text-3xl font-heading font-bold">Komiteler</h1>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h1 className="text-3xl font-heading font-bold">Komiteler</h1>
+                  {mine.length > 0 && (
+                    <Button asChild>
+                      <Link href="/komiteler/islerim">
+                        <ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />
+                        İşlerim
+                      </Link>
+                    </Button>
+                  )}
+                </div>
                 {access.period && (
                   <p className="flex items-center gap-2 text-muted-foreground">
                     <CalendarRange className="h-4 w-4" aria-hidden="true" />
