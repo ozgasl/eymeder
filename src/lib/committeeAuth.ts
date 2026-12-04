@@ -135,4 +135,46 @@ export async function loadCommitteeMemberIds(committeeId: string, periodId: stri
   return new Set((data ?? []).map((m) => m.user_id));
 }
 
+export interface ActivityRow {
+  id: string;
+  committee_id: string;
+  period_id: string;
+  project_id: string | null;
+  kind: string;
+  title: string;
+  starts_at: string;
+  ends_at: string | null;
+  all_day: boolean;
+  location: string | null;
+  online_url: string | null;
+  status: string;
+}
+
+export const ACTIVITY_COLUMNS =
+  "id, committee_id, period_id, project_id, kind, title, starts_at, ends_at, all_day, location, online_url, status";
+
+/**
+ * Faaliyet/toplantı üzerinde başkan işlemi: kaydı okur, isteği yapanın o
+ * komitenin aktif dönem başkanı olduğunu ve kaydın aktif döneme ait olduğunu
+ * doğrular.
+ */
+export async function requireActivityChair(
+  req: NextApiRequest,
+  activityId: string,
+): Promise<(CommitteeChairResult & { activity: ActivityRow }) | MemberAuthError> {
+  const { data: activity } = await supabaseAdmin
+    .from("committee_activities")
+    .select(ACTIVITY_COLUMNS)
+    .eq("id", activityId)
+    .maybeSingle();
+  if (!activity) return { error: "Faaliyet bulunamadı.", status: 404 };
+
+  const auth = await requireCommitteeChair(req, activity.committee_id);
+  if (isAuthError(auth)) return auth;
+  if (activity.period_id !== auth.periodId) {
+    return { error: "Geçmiş dönemin faaliyetleri değiştirilemez.", status: 409 };
+  }
+  return { ...auth, activity: activity as ActivityRow };
+}
+
 export { isAuthError };

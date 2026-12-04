@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ListChecks, Loader2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, ListChecks, Loader2 } from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { CalendarFeedCard } from "@/components/committees/CalendarFeedCard";
 import { CommitteeAccessDenied } from "@/components/committees/CommitteeAccessDenied";
 import { TaskCard } from "@/components/committees/TaskCard";
 import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { MY_TASK_BUCKET_LABELS, groupMyTasks, todayInIstanbul, type TaskStatus } from "@/lib/committees/tasks";
+import { ATTENDANCE_LABELS } from "@/lib/committees/calendar";
+import { formatActivityWhen } from "@/lib/committees/format";
 import type { CommitteePerson } from "@/services/committeeService";
+import { committeeMeetingService, type UpcomingMeeting } from "@/services/committeeMeetingService";
 import { committeeWorkService, type MyCommitteeTask } from "@/services/committeeWorkService";
 
 // "İşlerim": aktif dönemde bana atanmış tüm komite görevleri, son tarihe göre
@@ -22,6 +26,7 @@ export default function MyCommitteeTasksPage() {
   const { toast } = useToast();
   const { loading: accessLoading, user, access } = useCommitteeAccess();
   const [tasks, setTasks] = useState<MyCommitteeTask[]>([]);
+  const [meetings, setMeetings] = useState<UpcomingMeeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const today = todayInIstanbul();
@@ -29,7 +34,12 @@ export default function MyCommitteeTasksPage() {
   const load = useCallback(async () => {
     if (!user || !access.period) return;
     try {
-      setTasks(await committeeWorkService.listMyTasks(user.id, access.period.id));
+      const [myTasks, myMeetings] = await Promise.all([
+        committeeWorkService.listMyTasks(user.id, access.period.id),
+        committeeMeetingService.listMyUpcomingMeetings(user.id, access.period.id),
+      ]);
+      setTasks(myTasks);
+      setMeetings(myMeetings);
     } catch (e) {
       toast({ title: "Görevler yüklenemedi", description: (e as Error).message, variant: "destructive" });
     }
@@ -80,10 +90,47 @@ export default function MyCommitteeTasksPage() {
                   Komiteler
                 </Link>
               </Button>
-              <h1 className="flex items-center gap-2 text-3xl font-heading font-bold">
-                <ListChecks className="h-7 w-7 text-primary" aria-hidden="true" />
-                İşlerim
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="flex items-center gap-2 text-3xl font-heading font-bold">
+                  <ListChecks className="h-7 w-7 text-primary" aria-hidden="true" />
+                  İşlerim
+                </h1>
+                <Button asChild variant="outline">
+                  <Link href="/komiteler/takvim">
+                    <CalendarDays className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Takvim
+                  </Link>
+                </Button>
+              </div>
+
+              {meetings.length > 0 && (
+                <section aria-labelledby="my-meetings" className="space-y-3">
+                  <h2 id="my-meetings" className="text-lg font-semibold">
+                    Yaklaşan toplantılarım ({meetings.length})
+                  </h2>
+                  <Card>
+                    <CardContent className="divide-y p-0">
+                      {meetings.map((m) => (
+                        <Link
+                          key={m.id}
+                          href={`/komiteler/toplantilar/${m.id}`}
+                          className="flex flex-col gap-1 p-4 hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div>
+                            <p className="font-medium">{m.title}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {m.committee?.name} · {formatActivityWhen(m)}
+                            </p>
+                          </div>
+                          {m.my_attendance !== "davetli" && (
+                            <span className="text-sm text-muted-foreground">{ATTENDANCE_LABELS[m.my_attendance]}</span>
+                          )}
+                        </Link>
+                      ))}
+                    </CardContent>
+                  </Card>
+                </section>
+              )}
 
               {groups.length === 0 && (
                 <Card>
@@ -133,6 +180,8 @@ export default function MyCommitteeTasksPage() {
                   </div>
                 </section>
               ))}
+
+              <CalendarFeedCard />
             </div>
           </main>
         )}
