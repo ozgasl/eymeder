@@ -305,6 +305,35 @@ export type Database = {
 
         ]
       }
+      committee_email_prefs: {
+        Row: {
+          daily_digest: boolean
+          instant_emails: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          daily_digest?: boolean
+          instant_emails?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          daily_digest?: boolean
+          instant_emails?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "committee_email_prefs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       committee_goals: {
         Row: {
           activity_kind: string | null

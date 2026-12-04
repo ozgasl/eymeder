@@ -767,6 +767,21 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-04 — Komite modülü Faz 5c: e-posta tercihleri
+
+- Faz 5b PR #63 merge edildi. Önizlemede kullanıcı dosya eklemeyi düzenleme penceresinde
+  aradı → kartta her zaman görünen "Yorumlar ve dosyalar" bağlantısı + pencerede görev
+  sayfası bağlantısı eklendi (aynı PR). Prod'da yükleme uçtan uca doğrulandı (1 satır,
+  1 nesne, yetim yok).
+- Migration `20261210100000_committee_email_prefs.sql`: `committee_email_prefs`
+  (user_id PK → profiles cascade, `instant_emails`, `daily_digest`, varsayılan true).
+  RLS: yalnızca kendi satırını SELECT; yazma `api/committees/email-prefs` (GET/PUT, service role).
+- Uygulama tek noktada: `emailCommitteeUsers` → `filterEmailRecipients(ids, "instant")`;
+  cron özetinde `"digest"`. Tercih okunamazsa herkese gönderilir (varsayılan açık).
+  Her e-postaya `withPrefsLink` ile `/profile#e-posta-tercihleri` alt bilgisi.
+- Kart `EmailPrefsCard` (profil sayfası, MembershipStatusCard altında); API `relevant`
+  döner (komite modülü erişimi ya da admin/moderatör) → değilse kart gizli.
+
 ### 2026-12-04 — Komite modülü Faz 5b: görev yorumları + dosya ekleri
 
 - Faz 5a PR #62 merge edildi (migration'ları prod'da).

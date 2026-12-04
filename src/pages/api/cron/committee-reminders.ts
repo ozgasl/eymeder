@@ -3,7 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { sendPlainEmails } from "@/lib/mailer";
 import { addDays, istanbulDayStartIso } from "@/lib/committees/calendar";
-import { loadUserEmails, siteBaseUrl } from "@/lib/committees/committeeMail";
+import { filterEmailRecipients, loadUserEmails, siteBaseUrl, withPrefsLink } from "@/lib/committees/committeeMail";
 import {
   DIGEST_HORIZON_DAYS,
   buildDigests,
@@ -129,12 +129,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })),
     );
 
-    const emails = await loadUserEmails(digests.keys());
+    // Sabah özetini kapatanlara e-posta gitmez; uygulama içi hatırlatmalar yukarıda gitti.
+    const emails = await loadUserEmails(await filterEmailRecipients(digests.keys(), "digest"));
     const baseUrl = siteBaseUrl();
     const messages = [...digests.entries()].flatMap(([userId, digest]) => {
       const to = emails.get(userId);
       if (!to) return [];
-      return [{ to, ...dailyDigestEmail({ digest, today, baseUrl }) }];
+      const content = dailyDigestEmail({ digest, today, baseUrl });
+      return [{ to, subject: content.subject, text: withPrefsLink(content.text) }];
     });
     const { sent } = await sendPlainEmails(messages);
 
