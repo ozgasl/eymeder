@@ -792,6 +792,16 @@ davranışın aynısını alıyor: boş küme.
   etkinliğinde onay değiştiremiyor; üye ve DK bağlı etkinliği görüyor, dışarıdan ve başka
   komite görmüyor; moderatör her şeyi yapabiliyor; service role eşitleme çalışıyor;
   etkinlik silinince bağlantı NULL.
+- **Prod (2026-12-04, kullanıcı onayıyla)**: iki migration `apply_migration` ile uygulandı
+  (prod adları `notifications_committee_types`, `committee_event_publish`). Kısıt 19 türü
+  içeriyor; kolon + kısmi unique index, trigger, yeni SELECT politikası mevcut; trigger
+  fonksiyonunda EXECUTE yalnızca postgres/service_role'da (trigger yine de çalışıyor).
+  Impersonation (BEGIN…ROLLBACK, gerçek kullanıcılar): başkan bağlı etkinliğini
+  onaylayamıyor/düzenleyemiyor, bağsız etkinliğinde onay değiştiremiyor; komite üyesi bağlı
+  etkinliği görüyor; kurul/komite dışı kullanıcı görmüyor; staff hepsini yapabiliyor;
+  `gorev_atandi` bildirimi artık yazılabiliyor. Test verisi geri alındı (events/test
+  faaliyeti/notifications 0). PostgREST embed ipuçları (`events!committee_activities_published_event_id_fkey`,
+  ters yön) prod API'de çözülüyor (anon'la 42501, PGRST200 değil).
 
 ### 2026-12-04 — Komite modülü Faz 4: hedefler, YK paneli, e-posta, günlük özet
 
