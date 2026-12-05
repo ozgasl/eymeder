@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import type { HomeHighlights } from "@/lib/homeHighlights";
 import {
   AVATAR_UPLOAD,
   buildObjectPath,
@@ -485,5 +486,10 @@ export const profileService = {
   async getHomeStats(): Promise<{ data: HomeStats | null; error: any }> {
     const { data, error } = await supabase.rpc("get_home_stats_v2").maybeSingle();
     return { data: data as HomeStats | null, error };
+  },
+
+  async getHomeHighlights(): Promise<{ data: HomeHighlights | null; error: any }> {
+    const { data, error } = await supabase.rpc("get_home_highlights").maybeSingle();
+    return { data: data as HomeHighlights | null, error };
   },
 };

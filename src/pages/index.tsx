@@ -9,6 +9,7 @@ import { StatTile } from "@/components/StatTile";
 import { Button } from "@/components/ui/button";
 import { authService } from "@/services/authService";
 import { profileService, type HomeStats } from "@/services/profileService";
+import { highlightText, type HighlightKey, type HomeHighlights } from "@/lib/homeHighlights";
 import { brandService } from "@/services/brandService";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +45,7 @@ export default function Home() {
   const [user, setUser] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   const [homeStats, setHomeStats] = useState<HomeStats | null>(null);
+  const [highlights, setHighlights] = useState<HomeHighlights | null>(null);
   const [activeBrandCount, setActiveBrandCount] = useState<number | null>(null);
   // Only for the brands tile's "dernek üyelerine özel" hint — /brands enforces
   // the same rule itself.
@@ -77,10 +79,13 @@ export default function Home() {
   useEffect(() => {
     if (!user) {
       setHomeStats(null);
+      setHighlights(null);
       setActiveBrandCount(null);
       return;
     }
     profileService.getHomeStats().then(({ data }) => setHomeStats(data));
+    // Hata (ör. fonksiyon henüz uygulanmamış) satırları gizler, sayfayı bozmaz.
+    profileService.getHomeHighlights().then(({ data, error }) => setHighlights(error ? null : data));
     brandService.countActiveBrands().then(({ count }) => setActiveBrandCount(count));
   }, [user]);
 
@@ -96,6 +101,7 @@ export default function Home() {
   const menuItems = [
     {
       title: "Mezun Store",
+      highlightKey: "new_products" as HighlightKey,
       description: "Eyüboğlu logolu ürünler ve hediyelik eşyalar",
       icon: ShoppingBag,
       href: "/store",
@@ -112,6 +118,7 @@ export default function Home() {
     },
     {
       title: "Etkinlikler",
+      highlightKey: "upcoming_events" as HighlightKey,
       description: "Yaklaşan etkinlikler",
       icon: Calendar,
       href: "/events",
@@ -120,6 +127,7 @@ export default function Home() {
     },
     {
       title: "EYB İK",
+      highlightKey: "new_jobs" as HighlightKey,
       description: "Kariyer fırsatları",
       icon: Briefcase,
       href: "/jobs",
@@ -128,6 +136,7 @@ export default function Home() {
     },
     {
       title: "Galeri",
+      highlightKey: "new_media" as HighlightKey,
       description: "Fotoğraf ve videolar",
       icon: Image,
       href: "/gallery",
@@ -136,6 +145,7 @@ export default function Home() {
     },
     {
       title: "Haberler",
+      highlightKey: "new_news" as HighlightKey,
       description: "Güncel haberler",
       icon: Newspaper,
       href: "/news",
@@ -144,6 +154,7 @@ export default function Home() {
     },
     {
       title: "Bir Mezun Bir Hikaye",
+      highlightKey: "new_testimonials" as HighlightKey,
       description: "İlham verici hikayeler",
       icon: Star,
       href: "/testimonials",
@@ -152,6 +163,7 @@ export default function Home() {
     },
     {
       title: "Gruplar",
+      highlightKey: "new_groups" as HighlightKey,
       description: "İlgi alanı grupları",
       icon: UsersRound,
       href: "/groups",
@@ -160,6 +172,7 @@ export default function Home() {
     },
     {
       title: "Mentorluk",
+      highlightKey: "mentor_count" as HighlightKey,
       description: "Mentor & Mentee eşleştirme",
       icon: Award,
       href: "/mentorship",
@@ -184,6 +197,7 @@ export default function Home() {
     },
     {
       title: "İndirimli Markalar",
+      highlightKey: "new_brands" as HighlightKey,
       description: "Anlaşmalı markalardan indirim",
       icon: Tag,
       href: "/brands",
@@ -333,8 +347,9 @@ export default function Home() {
             <nav className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" aria-label="Platform özellikleri">
               {menuItems.map((item) => {
                 const Icon = item.icon;
+                const highlight = highlightText(highlights, "highlightKey" in item ? item.highlightKey : undefined);
                 return (
-                  <Link href={item.href} key={item.title} aria-label={`${item.title}: ${item.description}`}>
+                  <Link href={item.href} key={item.title} aria-label={`${item.title}: ${item.description}${highlight ? `. ${highlight}` : ""}`}>
                     <Card className="group h-full overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-0 ring-1 ring-border/50 bg-card cursor-pointer focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
                       {/* Top Gradient Line */}
                       <div className={`h-2 w-full bg-gradient-to-r ${item.gradient}`} aria-hidden="true" />
@@ -351,6 +366,11 @@ export default function Home() {
                             <p className="text-sm text-muted-foreground leading-snug">
                               {item.description}
                             </p>
+                            {highlight && (
+                              <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${item.iconBg}`}>
+                                {highlight}
+                              </p>
+                            )}
                           </div>
                         </div>
 

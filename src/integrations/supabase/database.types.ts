@@ -2871,6 +2871,20 @@ export type Database = {
           country_count: number | null
         }[]
       }
+      get_home_highlights: {
+        Args: never
+        Returns: {
+          new_products: number
+          upcoming_events: number
+          new_jobs: number
+          new_media: number
+          new_news: number
+          new_testimonials: number
+          new_groups: number
+          mentor_count: number
+          new_brands: number
+        }[]
+      }
       increment_media_likes: { Args: { media_id: string }; Returns: undefined }
       is_committee_chair: {
         Args: { check_committee_id: string; check_user_id: string }
