@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { ShareEventButton } from "@/components/ShareEventButton";
 import { PUBLISHABLE_KINDS, PUBLISH_STATE_LABELS, publishBlocker, publishState } from "@/lib/committees/publish";
 import { todayInIstanbul } from "@/lib/committees/tasks";
 import { committeeMeetingService, type MeetingDetail } from "@/services/committeeMeetingService";
@@ -214,6 +215,11 @@ export function PublishEventCard({ meeting, canEdit, onSaved }: PublishEventCard
                   Etkinlik sayfası
                 </Link>
               </Button>
+              {state === "yayinda" && (
+                <ShareEventButton
+                  event={{ id: event.id, title: meeting.title, event_date: meeting.starts_at, location: meeting.location }}
+                />
+              )}
               {canEdit && (
                 <>
                   <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>

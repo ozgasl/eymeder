@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { generateICSFile, downloadICS, getGoogleCalendarUrl, getOutlookUrl } from "@/lib/calendarUtils";
 import type { FonzipEvent } from "@/lib/fonzipClient";
+import { ShareEventButton } from "@/components/ShareEventButton";
 import { Ticket } from "lucide-react";
 
 export default function EventsPage() {
@@ -225,9 +226,9 @@ export default function EventsPage() {
                       {monthEvents.map((event: any) => (
                         <div
                           key={event.id}
-                          className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                          className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
                         >
-                          <div className="flex items-start gap-4 flex-1">
+                          <div className="flex min-w-[14rem] flex-1 items-start gap-4">
                             <div className="flex flex-col items-center justify-center bg-primary/10 rounded-lg p-3 min-w-[60px]">
                               <div className="text-2xl font-bold text-primary">
                                 {new Date(event.event_date).getDate()}
@@ -338,6 +339,7 @@ export default function EventsPage() {
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
+                            <ShareEventButton event={event} iconOnly />
                             <Button asChild size="sm">
                               <Link href={`/events/${event.id}`}>Detay</Link>
                             </Button>
@@ -467,6 +469,8 @@ export default function EventsPage() {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
+
+                        <ShareEventButton event={event} iconOnly className="h-9 w-9 shrink-0" />
 
                         <Button asChild className="flex-1">
                           <Link href={`/events/${event.id}`}>
