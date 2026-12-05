@@ -117,7 +117,7 @@ export default function CartPage() {
                     {cartItems.map((item) => (
                       <article
                         key={item.id}
-                        className="flex items-center gap-4 pb-4 border-b last:border-0"
+                        className="flex flex-wrap items-center gap-4 pb-4 border-b last:border-0"
                         aria-label={`${item.products.name}, ${item.quantity} adet`}
                       >
                         {/* Product Image */}
@@ -134,7 +134,7 @@ export default function CartPage() {
                         )}
 
                         {/* Product Info */}
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-[12rem]">
                           <h3 className="font-semibold truncate">{item.products.name}</h3>
                           <p className="text-sm text-muted-foreground">
                             {item.products.price.toLocaleString("tr-TR")} ₺
@@ -179,7 +179,7 @@ export default function CartPage() {
                         </div>
 
                         {/* Subtotal */}
-                        <div className="text-right min-w-[100px]">
+                        <div className="ml-auto text-right sm:min-w-[100px]">
                           <p className="font-semibold">
                             {(item.products.price * item.quantity).toLocaleString("tr-TR")} ₺
                           </p>

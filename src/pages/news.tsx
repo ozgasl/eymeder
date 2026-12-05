@@ -57,7 +57,7 @@ export default function NewsPage() {
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">
-          <div className="flex items-center justify-between mb-8">
+          <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
                 <Newspaper className="h-8 w-8" />

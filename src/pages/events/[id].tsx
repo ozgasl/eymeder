@@ -198,7 +198,7 @@ export default function EventDetailPage() {
                 <div>
                   <h3 className="font-semibold mb-3">Katılım Durumunuz</h3>
                   {userRSVP ? (
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Badge 
                         variant={userRSVP.status === "attending" ? "default" : "secondary"}
                         className="gap-1"
@@ -220,7 +220,7 @@ export default function EventDetailPage() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                       <Button
                         onClick={() => handleRSVP("attending")}
                         disabled={rsvpLoading}

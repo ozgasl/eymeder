@@ -120,34 +120,36 @@ export default function PeriodReportPage() {
                 <h2 id="summary" className="text-xl font-semibold">
                   Özet
                 </h2>
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b text-left">
-                      <th className="py-2 pr-2">Komite</th>
-                      <th className="py-2 pr-2 text-right">Hedef</th>
-                      <th className="py-2 pr-2 text-right">Gerçekleşen faaliyet</th>
-                      <th className="py-2 pr-2 text-right">Toplantı</th>
-                      <th className="py-2 pr-2 text-right">Tamamlanan görev</th>
-                      <th className="py-2 text-right">Açık / gecikmiş</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sections.map((s) => (
-                      <tr key={s.committee.id} className="border-b">
-                        <td className="py-1.5 pr-2">{s.committee.name}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">
-                          {s.stats.goalPercent === null ? "—" : `%${s.stats.goalPercent}`}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">{s.stats.realizedActivities}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">{s.meetingsHeld}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">{s.stats.doneTasks}</td>
-                        <td className="py-1.5 text-right tabular-nums">
-                          {s.stats.openTasks} / {s.stats.overdueTasks}
-                        </td>
+                <div className="overflow-x-auto print:overflow-visible">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b text-left">
+                        <th className="py-2 pr-2">Komite</th>
+                        <th className="py-2 pr-2 text-right">Hedef</th>
+                        <th className="py-2 pr-2 text-right">Gerçekleşen faaliyet</th>
+                        <th className="py-2 pr-2 text-right">Toplantı</th>
+                        <th className="py-2 pr-2 text-right">Tamamlanan görev</th>
+                        <th className="py-2 text-right">Açık / gecikmiş</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {sections.map((s) => (
+                        <tr key={s.committee.id} className="border-b">
+                          <td className="py-1.5 pr-2">{s.committee.name}</td>
+                          <td className="py-1.5 pr-2 text-right tabular-nums">
+                            {s.stats.goalPercent === null ? "—" : `%${s.stats.goalPercent}`}
+                          </td>
+                          <td className="py-1.5 pr-2 text-right tabular-nums">{s.stats.realizedActivities}</td>
+                          <td className="py-1.5 pr-2 text-right tabular-nums">{s.meetingsHeld}</td>
+                          <td className="py-1.5 pr-2 text-right tabular-nums">{s.stats.doneTasks}</td>
+                          <td className="py-1.5 text-right tabular-nums">
+                            {s.stats.openTasks} / {s.stats.overdueTasks}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </section>
 
               {sections.map((s) => {
