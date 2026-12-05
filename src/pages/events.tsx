@@ -87,12 +87,12 @@ export default function EventsPage() {
             </div>
 
             {/* Create Event Button + View Toggle */}
-            <div className="flex items-center justify-between mb-8">
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h1 className="text-3xl font-heading font-bold">Etkinlikler</h1>
                 <p className="text-muted-foreground mt-1">Yaklaşan mezun buluşmaları ve etkinlikler</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {/* View Toggle */}
                 <div className="flex items-center border rounded-lg p-1">
                   <Button
@@ -129,15 +129,15 @@ export default function EventsPage() {
             {/* Fonzip Events Link - Smaller and below header */}
             <Card className="mb-6 border-purple-200 bg-purple-50/50">
               <CardContent className="py-4">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="flex items-center gap-3">
-                    <Calendar className="h-5 w-5 text-purple-600" />
+                    <Calendar className="h-5 w-5 shrink-0 text-purple-600" />
                     <div>
                       <p className="font-medium text-sm">Dernek tarafından düzenlenen resmi etkinlikler</p>
                       <p className="text-xs text-muted-foreground">Fonzip üzerinden RSVP ve detaylı bilgi</p>
                     </div>
                   </div>
-                  <Button asChild variant="outline" size="sm" className="shrink-0">
+                  <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:self-auto">
                     <a 
                       href="https://fonzip.com/eymeder/etkinlikler" 
                       target="_blank" 

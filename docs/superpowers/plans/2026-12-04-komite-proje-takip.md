@@ -1,6 +1,6 @@
 # Komite & Proje Takip Modülü — Plan
 
-> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) ve 5a–5b (PR #62–#63) tamam; 5c (PR #64) tamam; 5d zaman çizelgesi uygulanıyor.** Kullanıcı kararları 2026-12-04 oturumunda
+> Durum: **ONAYLANDI — Faz 1–4 (PR #58–#61) ve 5a–5b (PR #62–#63) tamam; 5c (PR #64) ve 5d zaman çizelgesi (PR #65) tamam.** Kullanıcı kararları 2026-12-04 oturumunda
 > iki turda alındı (Bölüm 2). Açık soru kalmadı.
 
 **Amaç:** EYMEDER komitelerinin ve genel dernek işlerinin proje, görev, faaliyet ve
