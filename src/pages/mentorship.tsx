@@ -177,7 +177,7 @@ export default function MentorshipPage() {
           </div>
 
           <Tabs defaultValue="find-mentor" className="space-y-6">
-            <TabsList>
+            <TabsList className="h-auto flex-wrap justify-start">
               <TabsTrigger value="find-mentor">Mentor Bul</TabsTrigger>
               <TabsTrigger value="my-mentors">Mentorlarım ({myMentors.length})</TabsTrigger>
               <TabsTrigger value="my-mentees">Menteelerim ({myMentees.length})</TabsTrigger>
@@ -227,7 +227,7 @@ export default function MentorshipPage() {
                             </DialogContent>
                           </Dialog>
                         ) : (
-                          <Button className="w-full" variant="outline" asChild>
+                          <Button className="h-auto w-full whitespace-normal py-2 text-center" variant="outline" asChild>
                             <Link href="/fonzip-signup">Dernek Üyesi Ol, Mentorluk Talep Et</Link>
                           </Button>
                         )}

@@ -1,12 +1,16 @@
 import { cn } from "@/lib/utils";
-import { Html, Head, Main, NextScript } from "next/document";
+import { Html, Head, Main, NextScript, type DocumentProps } from "next/document";
 import { SEOElements } from "@/components/SEO";
+import type { LinkPreview } from "@/lib/eventShare";
 
-export default function Document() {
+export default function Document(props: DocumentProps) {
+  // Bir sayfa getServerSideProps ile linkPreview verirse (ör. etkinlik
+  // sayfası) önizleme botları varsayılan yerine onu görür.
+  const preview = props.__NEXT_DATA__?.props?.pageProps?.linkPreview as LinkPreview | null | undefined;
   return (
     <Html lang="en">
       <Head>
-        <SEOElements />
+        <SEOElements {...(preview ?? {})} />
         {/*
           CRITICAL: DO NOT REMOVE THIS SCRIPT
           The Softgen AI monitoring script is essential for core app functionality.

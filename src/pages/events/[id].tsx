@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import type { GetServerSideProps } from "next";
 import { useRouter } from "next/router";
+import { createClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
@@ -10,9 +12,47 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { eventService } from "@/services/eventService";
 import { authService } from "@/services/authService";
 import { useToast } from "@/hooks/use-toast";
+import { ShareEventButton } from "@/components/ShareEventButton";
+import { eventLinkPreview, type LinkPreview } from "@/lib/eventShare";
 import { Loader2, Calendar, MapPin, Users, Check, X, HelpCircle } from "lucide-react";
 
-export default function EventDetailPage() {
+interface PageProps {
+  /** Bağlantı önizlemesi; _document bunu sunucu HTML'indeki og: etiketlerine yazar. */
+  linkPreview: LinkPreview | null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// WhatsApp vb. önizleme botları JavaScript çalıştırmaz; sayfa verisini
+// istemcide çektiği için başlık/tarih ancak sunucuda okunursa önizlemeye
+// girer. Yalnızca onaylı (herkese açık) etkinlik okunur, anon anahtarla.
+export const getServerSideProps: GetServerSideProps<PageProps> = async ({ params, req, res }) => {
+  const id = typeof params?.id === "string" ? params.id : "";
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!UUID_RE.test(id) || !url || !key) return { props: { linkPreview: null } };
+
+  try {
+    const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data } = await client
+      .from("events")
+      .select("id, title, description, event_date, location, image_url")
+      .eq("id", id)
+      .eq("is_approved", true)
+      .abortSignal(AbortSignal.timeout(3000))
+      .maybeSingle();
+    if (!data) return { props: { linkPreview: null } };
+
+    const host = (req.headers["x-forwarded-host"] as string | undefined) ?? req.headers.host;
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || `https://${host}`;
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    return { props: { linkPreview: eventLinkPreview(data, origin) } };
+  } catch {
+    return { props: { linkPreview: null } };
+  }
+};
+
+export default function EventDetailPage({ linkPreview }: PageProps) {
   const router = useRouter();
   const { toast } = useToast();
   const { id } = router.query;
@@ -138,9 +178,11 @@ export default function EventDetailPage() {
 
   return (
     <>
-      <SEO 
+      <SEO
         title={`${event.title} - Mezunlar Derneği`}
-        description={event.description || "Etkinlik detayları"}
+        description={linkPreview?.description || event.description || "Etkinlik detayları"}
+        image={linkPreview?.image}
+        url={linkPreview?.url}
       />
       
       <div className="min-h-screen bg-background">
@@ -154,8 +196,8 @@ export default function EventDetailPage() {
 
             <Card>
               <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="space-y-2">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 space-y-2">
                     {event.is_approved !== true && (
                       <Badge variant="secondary">Onay bekliyor — henüz herkese görünmüyor</Badge>
                     )}
@@ -184,6 +226,8 @@ export default function EventDetailPage() {
                       </div>
                     </div>
                   </div>
+                  {/* Onay bekleyen etkinlik başkalarına görünmez; paylaşılan bağlantı boş açılırdı. */}
+                  {event.is_approved === true && <ShareEventButton event={event} />}
                 </div>
               </CardHeader>
 
@@ -198,7 +242,7 @@ export default function EventDetailPage() {
                 <div>
                   <h3 className="font-semibold mb-3">Katılım Durumunuz</h3>
                   {userRSVP ? (
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <Badge 
                         variant={userRSVP.status === "attending" ? "default" : "secondary"}
                         className="gap-1"
@@ -220,7 +264,7 @@ export default function EventDetailPage() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                       <Button
                         onClick={() => handleRSVP("attending")}
                         disabled={rsvpLoading}

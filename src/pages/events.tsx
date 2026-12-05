@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { generateICSFile, downloadICS, getGoogleCalendarUrl, getOutlookUrl } from "@/lib/calendarUtils";
 import type { FonzipEvent } from "@/lib/fonzipClient";
+import { ShareEventButton } from "@/components/ShareEventButton";
 import { Ticket } from "lucide-react";
 
 export default function EventsPage() {
@@ -87,12 +88,12 @@ export default function EventsPage() {
             </div>
 
             {/* Create Event Button + View Toggle */}
-            <div className="flex items-center justify-between mb-8">
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h1 className="text-3xl font-heading font-bold">Etkinlikler</h1>
                 <p className="text-muted-foreground mt-1">Yaklaşan mezun buluşmaları ve etkinlikler</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {/* View Toggle */}
                 <div className="flex items-center border rounded-lg p-1">
                   <Button
@@ -129,15 +130,15 @@ export default function EventsPage() {
             {/* Fonzip Events Link - Smaller and below header */}
             <Card className="mb-6 border-purple-200 bg-purple-50/50">
               <CardContent className="py-4">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="flex items-center gap-3">
-                    <Calendar className="h-5 w-5 text-purple-600" />
+                    <Calendar className="h-5 w-5 shrink-0 text-purple-600" />
                     <div>
                       <p className="font-medium text-sm">Dernek tarafından düzenlenen resmi etkinlikler</p>
                       <p className="text-xs text-muted-foreground">Fonzip üzerinden RSVP ve detaylı bilgi</p>
                     </div>
                   </div>
-                  <Button asChild variant="outline" size="sm" className="shrink-0">
+                  <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:self-auto">
                     <a 
                       href="https://fonzip.com/eymeder/etkinlikler" 
                       target="_blank" 
@@ -225,9 +226,9 @@ export default function EventsPage() {
                       {monthEvents.map((event: any) => (
                         <div
                           key={event.id}
-                          className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                          className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
                         >
-                          <div className="flex items-start gap-4 flex-1">
+                          <div className="flex min-w-[14rem] flex-1 items-start gap-4">
                             <div className="flex flex-col items-center justify-center bg-primary/10 rounded-lg p-3 min-w-[60px]">
                               <div className="text-2xl font-bold text-primary">
                                 {new Date(event.event_date).getDate()}
@@ -338,6 +339,7 @@ export default function EventsPage() {
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
+                            <ShareEventButton event={event} iconOnly />
                             <Button asChild size="sm">
                               <Link href={`/events/${event.id}`}>Detay</Link>
                             </Button>
@@ -399,7 +401,7 @@ export default function EventsPage() {
                         )}
                       </div>
 
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="outline" size="sm" className="flex-1 gap-2">
@@ -467,6 +469,8 @@ export default function EventsPage() {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
+
+                        <ShareEventButton event={event} iconOnly className="h-9 w-9 shrink-0" />
 
                         <Button asChild className="flex-1">
                           <Link href={`/events/${event.id}`}>
