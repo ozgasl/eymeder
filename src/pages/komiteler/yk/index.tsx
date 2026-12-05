@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, CalendarCheck, ClipboardList, FileText, LayoutDashboard, Loader2, Target } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarCheck,
+  ClipboardList,
+  FileText,
+  GanttChart,
+  LayoutDashboard,
+  Loader2,
+  Target,
+} from "lucide-react";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AuditLogList } from "@/components/committees/AuditLogList";
+import { TimelineChart, type TimelineGroup } from "@/components/committees/TimelineChart";
 import { CommitteeAccessDenied } from "@/components/committees/CommitteeAccessDenied";
 import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
 import { usePeriodOverview } from "@/hooks/usePeriodOverview";
@@ -16,8 +27,9 @@ import { formatActivityWhen, formatPeriodRange } from "@/lib/committees/format";
 import { goalProgress, overallGoalPercent } from "@/lib/committees/goals";
 import { canViewAllCommittees } from "@/lib/committees/permissions";
 import { committeeStats } from "@/lib/committees/report";
-import { dueLabel, isOverdue, todayInIstanbul } from "@/lib/committees/tasks";
-import { committeeReportService, type AuditEntryRow } from "@/services/committeeReportService";
+import { PROJECT_STATUS_LABELS, dueLabel, isOverdue, isProjectStatus, todayInIstanbul } from "@/lib/committees/tasks";
+import { projectTone, resolveSpan } from "@/lib/committees/timeline";
+import { committeeReportService, type AuditEntryRow, type PeriodProject } from "@/services/committeeReportService";
 import { committeeService, type CommitteeWithMembers } from "@/services/committeeService";
 
 // YK paneli: tüm komitelerin tek ekranda durumu — hedef ilerlemesi, açık ve
@@ -43,6 +55,7 @@ export default function BoardDashboardPage() {
   const { loading: accessLoading, access } = useCommitteeAccess();
   const [committees, setCommittees] = useState<CommitteeWithMembers[] | null>(null);
   const [audit, setAudit] = useState<AuditEntryRow[]>([]);
+  const [projects, setProjects] = useState<PeriodProject[]>([]);
   const allowed = canViewAllCommittees(access);
   const periodId = allowed ? (access.period?.id ?? null) : null;
   const { data: overview, error: overviewError } = usePeriodOverview(periodId);
@@ -54,6 +67,10 @@ export default function BoardDashboardPage() {
       if (error) toast({ title: "Komiteler yüklenemedi", description: error.message, variant: "destructive" });
       setCommittees(data);
     });
+    committeeReportService
+      .listPeriodProjects(periodId)
+      .then(setProjects)
+      .catch(() => setProjects([]));
     committeeReportService
       .listAudit({ limit: 30 })
       .then(setAudit)
@@ -68,6 +85,31 @@ export default function BoardDashboardPage() {
     if (!committees || !overview) return [];
     return committees.map((c) => ({ committee: c, stats: committeeStats(c.id, overview, today) }));
   }, [committees, overview, today]);
+
+  // Proje zaman çizelgesi: komite sırasıyla, her komitenin projeleri (görevler komite sayfasında).
+  const timelineGroups = useMemo<TimelineGroup[]>(
+    () =>
+      (committees ?? []).map((c) => ({
+        id: c.id,
+        title: c.name,
+        color: c.color,
+        rows: projects
+          .filter((p) => p.committee_id === c.id)
+          .map((p) => {
+            const status = isProjectStatus(p.status) ? p.status : "planlandi";
+            return {
+              id: p.id,
+              label: p.title,
+              href: `/komiteler/${encodeURIComponent(c.slug)}?sekme=projeler`,
+              kind: "project" as const,
+              span: resolveSpan(p),
+              tone: projectTone({ status, ends_on: p.ends_on }, today),
+              statusLabel: PROJECT_STATUS_LABELS[status],
+            };
+          }),
+      })),
+    [committees, projects, today],
+  );
 
   const totals = useMemo(() => {
     if (!overview) return null;
@@ -213,6 +255,22 @@ export default function BoardDashboardPage() {
                       })}
                     </TableBody>
                   </Table>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <GanttChart className="h-5 w-5 text-primary" aria-hidden="true" />
+                    Proje Zaman Çizelgesi
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <TimelineChart
+                    groups={timelineGroups}
+                    today={today}
+                    emptyText="Tarihli proje yok. Komiteler projelerine başlangıç ve bitiş tarihi girdikçe burada görünür."
+                  />
                 </CardContent>
               </Card>
 
