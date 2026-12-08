@@ -44,6 +44,8 @@ export interface CommitteeAccess {
   isAdmin: boolean;
   board: BoardPosition[];
   memberships: CommitteeMembership[];
+  /** Yönetim Kurulu'nun kendi komitesi (committees.is_board_committee). */
+  boardCommitteeIds: string[];
 }
 
 export interface CommitteePermissions {
@@ -60,6 +62,7 @@ export const NO_COMMITTEE_ACCESS: CommitteeAccess = {
   isAdmin: false,
   board: [],
   memberships: [],
+  boardCommitteeIds: [],
 };
 
 const ORGANS: readonly BoardOrgan[] = ["yonetim", "denetim"];
@@ -105,7 +108,11 @@ export function parseCommitteeAccess(raw: unknown): CommitteeAccess {
     .filter((m) => !!m && typeof m.committee_id === "string" && isCommitteeRole(m.role))
     .map((m) => ({ committeeId: m.committee_id as string, role: m.role as CommitteeRole }));
 
-  return { period, isAdmin: r.is_admin === true, board, memberships };
+  const boardCommitteeIds = (Array.isArray(r.board_committee_ids) ? r.board_committee_ids : []).filter(
+    (id): id is string => typeof id === "string",
+  );
+
+  return { period, isAdmin: r.is_admin === true, board, memberships, boardCommitteeIds };
 }
 
 /** YK veya DK kadrosunda (asıl/yedek) olan ya da platform admini olan herkes. */
@@ -113,6 +120,14 @@ export function canViewAllCommittees(access: CommitteeAccess): boolean {
   if (access.isAdmin) return true;
   // Kurul görevi yalnızca aktif dönemle anlamlı; dönem yoksa kadro da yok sayılır.
   return access.period !== null && access.board.length > 0;
+}
+
+/**
+ * YK asıl kadrosu: başkan, başkan yardımcıları, sekreter, sayman, asıl üye.
+ * Yedek üyeler ve Denetim Kurulu hariç (kullanıcı kararı 2026-12-09).
+ */
+export function isBoardCoreMember(access: CommitteeAccess): boolean {
+  return access.period !== null && access.board.some((b) => b.organ === "yonetim" && b.title !== "yedek_uye");
 }
 
 export function committeeRoleOf(access: CommitteeAccess, committeeId: string): CommitteeRole | null {
@@ -127,6 +142,9 @@ export function resolveCommitteePermissions(
   const role = committeeRoleOf(access, committeeId);
   const isMember = role !== null;
   const isChair = role === "baskan";
+  // YK asıl kadrosu, YK komitesinde içerik (toplantı, görev, faaliyet, proje,
+  // hedef) girer; üye ekleme/çıkarma başkan ve adminde kalır.
+  const isBoardEditor = access.boardCommitteeIds.includes(committeeId) && isBoardCoreMember(access);
   return {
     canView: isMember || canViewAllCommittees(access),
     isMember,
@@ -135,7 +153,7 @@ export function resolveCommitteePermissions(
     // Admin her komitede başkanla aynı yazma yetkisine sahip (2026-12-08);
     // isChair yine yalnızca gerçek başkanı gösterir (rozet için).
     canManageMembers: isChair || access.isAdmin,
-    canManageContent: isChair || access.isAdmin,
+    canManageContent: isChair || access.isAdmin || isBoardEditor,
   };
 }
 

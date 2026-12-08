@@ -33,6 +33,7 @@ describe("parseCommitteeAccess", () => {
       isAdmin: false,
       board: [{ organ: "yonetim", title: "baskan" }],
       memberships: [{ committeeId: SPOR, role: "baskan" }],
+      boardCommitteeIds: [],
     });
   });
 
@@ -82,6 +83,7 @@ describe("resolveCommitteePermissions", () => {
     const a = access({
       board: [{ organ: "yonetim", title: "baskan" }],
       memberships: [{ committeeId: SPOR, role: "baskan" }],
+      boardCommitteeIds: [],
     });
     expect(resolveCommitteePermissions(a, SPOR).canManageContent).toBe(true);
     expect(resolveCommitteePermissions(a, KULTUR)).toMatchObject({ canView: true, canManageContent: false });
@@ -100,6 +102,7 @@ describe("resolveCommitteePermissions", () => {
       isAdmin: false,
       board: [{ organ: "yonetim", title: "baskan" }],
       memberships: [{ committeeId: SPOR, role: "baskan" }],
+      boardCommitteeIds: [],
     };
     expect(resolveCommitteePermissions(a, SPOR).canView).toBe(false);
     expect(canViewAllCommittees(a)).toBe(false);
@@ -126,5 +129,34 @@ describe("board labels", () => {
       { organ: "yonetim" as const, title: "baskan" as const },
     ].sort(compareBoardPositions);
     expect(sorted.map(boardPositionLabel)).toEqual(["YK Başkanı", "YK Yedek Üyesi", "DK Başkanı"]);
+  });
+});
+
+describe("YK asıl kadrosu ve YK komitesi", () => {
+  const YK = "c-yk";
+  const withBoard = (title: "baskan" | "baskan_yardimcisi" | "sekreter" | "sayman" | "asil_uye" | "yedek_uye", organ: "yonetim" | "denetim" = "yonetim") =>
+    access({ board: [{ organ, title }], boardCommitteeIds: [YK], memberships: [{ committeeId: YK, role: "uye" }] });
+
+  it("başkan, yardımcı, sekreter, sayman ve asıl üye YK komitesine içerik girer", () => {
+    for (const t of ["baskan", "baskan_yardimcisi", "sekreter", "sayman", "asil_uye"] as const) {
+      expect(resolveCommitteePermissions(withBoard(t), YK)).toMatchObject({ canManageContent: true, canManageMembers: false, isChair: false });
+    }
+  });
+
+  it("yedek üyeler ve Denetim Kurulu giremez", () => {
+    expect(resolveCommitteePermissions(withBoard("yedek_uye"), YK).canManageContent).toBe(false);
+    expect(resolveCommitteePermissions(withBoard("baskan", "denetim"), YK).canManageContent).toBe(false);
+  });
+
+  it("yetki yalnızca YK komitesinde geçerli", () => {
+    expect(resolveCommitteePermissions(withBoard("baskan"), SPOR).canManageContent).toBe(false);
+  });
+
+  it("aktif dönem yoksa yetki yok", () => {
+    expect(resolveCommitteePermissions({ ...withBoard("baskan"), period: null }, YK).canManageContent).toBe(false);
+  });
+
+  it("RPC'den board_committee_ids okunur", () => {
+    expect(parseCommitteeAccess({ period: PERIOD, board_committee_ids: [YK, 5, null] }).boardCommitteeIds).toEqual([YK]);
   });
 });
