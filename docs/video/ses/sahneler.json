@@ -1,0 +1,191 @@
+[
+  {
+    "id": "0.1",
+    "title": "Başlık",
+    "file": "sahne-0.1.mp3",
+    "seconds": 16.8,
+    "words": 32
+  },
+  {
+    "id": "0.2",
+    "title": "Neyi çözüyor?",
+    "file": "sahne-0.2.mp3",
+    "seconds": 31.1,
+    "words": 63
+  },
+  {
+    "id": "1.1",
+    "title": "Roller ve yetkiler",
+    "file": "sahne-1.1.mp3",
+    "seconds": 29.6,
+    "words": 63
+  },
+  {
+    "id": "1.2",
+    "title": "Komiteler sayfası",
+    "file": "sahne-1.2.mp3",
+    "seconds": 25.5,
+    "words": 52
+  },
+  {
+    "id": "1.3",
+    "title": "Komite sayfası ve sekmeler",
+    "file": "sahne-1.3.mp3",
+    "seconds": 17.3,
+    "words": 32
+  },
+  {
+    "id": "2.1",
+    "title": "Projeler: kartlar",
+    "file": "sahne-2.1.mp3",
+    "seconds": 19,
+    "words": 39
+  },
+  {
+    "id": "2.2",
+    "title": "Zaman çizelgesi",
+    "file": "sahne-2.2.mp3",
+    "seconds": 29.4,
+    "words": 54
+  },
+  {
+    "id": "2.3",
+    "title": "Görevler panosu",
+    "file": "sahne-2.3.mp3",
+    "seconds": 27.6,
+    "words": 53
+  },
+  {
+    "id": "2.4",
+    "title": "Yeni görev oluşturma",
+    "file": "sahne-2.4.mp3",
+    "seconds": 27,
+    "words": 57
+  },
+  {
+    "id": "2.5",
+    "title": "Görev sayfası, yorumlar ve dosyalar",
+    "file": "sahne-2.5.mp3",
+    "seconds": 29.8,
+    "words": 61
+  },
+  {
+    "id": "3.1",
+    "title": "Faaliyetler listesi",
+    "file": "sahne-3.1.mp3",
+    "seconds": 18,
+    "words": 36
+  },
+  {
+    "id": "3.2",
+    "title": "Yeni toplantı veya faaliyet",
+    "file": "sahne-3.2.mp3",
+    "seconds": 24.8,
+    "words": 57
+  },
+  {
+    "id": "3.3",
+    "title": "Toplantı sayfası: gündem",
+    "file": "sahne-3.3.mp3",
+    "seconds": 18.8,
+    "words": 32
+  },
+  {
+    "id": "3.4",
+    "title": "Katılım, tutanak ve kararlar",
+    "file": "sahne-3.4.mp3",
+    "seconds": 23.7,
+    "words": 47
+  },
+  {
+    "id": "3.5",
+    "title": "Faaliyeti Etkinlikler sayfasında yayınlamak",
+    "file": "sahne-3.5.mp3",
+    "seconds": 23.9,
+    "words": 44
+  },
+  {
+    "id": "3.6",
+    "title": "Hedefler",
+    "file": "sahne-3.6.mp3",
+    "seconds": 20.5,
+    "words": 37
+  },
+  {
+    "id": "3.7",
+    "title": "Üyeler",
+    "file": "sahne-3.7.mp3",
+    "seconds": 18.6,
+    "words": 38
+  },
+  {
+    "id": "4.1",
+    "title": "İşlerim",
+    "file": "sahne-4.1.mp3",
+    "seconds": 19.2,
+    "words": 37
+  },
+  {
+    "id": "4.2",
+    "title": "Ortak takvim ve takvim aboneliği",
+    "file": "sahne-4.2.mp3",
+    "seconds": 23.2,
+    "words": 48
+  },
+  {
+    "id": "4.3",
+    "title": "Bildirimler ve e-postalar",
+    "file": "sahne-4.3.mp3",
+    "seconds": 26.4,
+    "words": 50
+  },
+  {
+    "id": "4.4",
+    "title": "Mobil",
+    "file": "sahne-4.4.mp3",
+    "seconds": 15.5,
+    "words": 29
+  },
+  {
+    "id": "5.1",
+    "title": "YK Paneli",
+    "file": "sahne-5.1.mp3",
+    "seconds": 23.7,
+    "words": 49
+  },
+  {
+    "id": "5.2",
+    "title": "Zaman çizelgesi, gecikmeler, son değişiklikler",
+    "file": "sahne-5.2.mp3",
+    "seconds": 18.9,
+    "words": 38
+  },
+  {
+    "id": "5.3",
+    "title": "Dönem faaliyet raporu",
+    "file": "sahne-5.3.mp3",
+    "seconds": 16.4,
+    "words": 33
+  },
+  {
+    "id": "6.1",
+    "title": "Çalışma ritmi",
+    "file": "sahne-6.1.mp3",
+    "seconds": 23.4,
+    "words": 51
+  },
+  {
+    "id": "6.2",
+    "title": "Sık sorulanlar (hızlı)",
+    "file": "sahne-6.2.mp3",
+    "seconds": 20.4,
+    "words": 34
+  },
+  {
+    "id": "6.3",
+    "title": "Bitiş",
+    "file": "sahne-6.3.mp3",
+    "seconds": 18,
+    "words": 34
+  }
+]

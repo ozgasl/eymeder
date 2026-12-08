@@ -1,0 +1,9 @@
+# Yeniden üretilebilen ara dosyalar
+_parcalar/
+kareler/_html/
+araclar/node_modules/
+araclar/package-lock.json
+
+# Ses denemeleri ve önizleme (sahne dosyalarının kopyası)
+ses/ses-ornegi-*.mp3
+ses/tam-anlatim-onizleme.mp3
