@@ -92,11 +92,11 @@ export default function TaskPage() {
     !!task &&
     !!user &&
     activePeriod &&
-    (!!permissions?.isChair ||
+    (!!permissions?.canManageContent ||
       (!!permissions?.isMember && canChangeTaskStatus({ isChair: false, userId: user.id, assigneeIds: task.assignee_ids })));
   const viewer = {
     userId: user?.id ?? "",
-    isChair: !!permissions?.isChair,
+    isChair: !!permissions?.canManageContent,
     canContribute: !!permissions && activePeriod && canContribute(permissions),
   };
   const people = useMemo(

@@ -95,8 +95,8 @@ export function formatBytes(bytes: number): string {
 }
 
 /** Yorum yazmak ve dosya eklemek: komitenin üyeleri (başkan dahil). YK/DK/admin salt okur (karar D). */
-export function canContribute(p: { isMember: boolean; isChair: boolean }): boolean {
-  return p.isMember || p.isChair;
+export function canContribute(p: { isMember: boolean; isChair: boolean; isAdmin?: boolean }): boolean {
+  return p.isMember || p.isChair || !!p.isAdmin;
 }
 
 /** Yorumu yalnızca yazanı düzenler; yazanı ya da başkan siler. Dosya için de aynı. */

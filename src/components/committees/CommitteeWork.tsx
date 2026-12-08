@@ -344,7 +344,7 @@ export function CommitteeWork({ committee, periodId, userId, permissions, onOpen
                     people={people}
                     projectTitle={task.project_id ? projectTitles.get(task.project_id) : null}
                     canChangeStatus={
-                      permissions.isChair ||
+                      permissions.canManageContent ||
                       (permissions.isMember &&
                         canChangeTaskStatus({ isChair: false, userId, assigneeIds: task.assignee_ids }))
                     }

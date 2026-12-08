@@ -136,7 +136,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const auth = await requireTaskAccess(req, file.task_id, "write");
       if (isAuthError(auth)) return res.status(auth.status).json({ error: auth.error });
-      if (!canRemoveOwnOrChair({ isChair: auth.permissions.isChair, userId: auth.userId, ownerId: file.uploaded_by })) {
+      if (!canRemoveOwnOrChair({ isChair: auth.permissions.canManageContent, userId: auth.userId, ownerId: file.uploaded_by })) {
         return res.status(403).json({ error: "Dosyayı yalnızca yükleyen ya da komite başkanı silebilir." });
       }
 

@@ -52,7 +52,7 @@ describe("parseCommitteeAccess", () => {
 describe("resolveCommitteePermissions", () => {
   it("outsiders see nothing", () => {
     const p = resolveCommitteePermissions(access({}), SPOR);
-    expect(p).toEqual({ canView: false, isMember: false, isChair: false, canManageMembers: false, canManageContent: false });
+    expect(p).toEqual({ canView: false, isMember: false, isChair: false, isAdmin: false, canManageMembers: false, canManageContent: false });
   });
 
   it("a member views only their own committee and manages nothing", () => {
@@ -87,9 +87,11 @@ describe("resolveCommitteePermissions", () => {
     expect(resolveCommitteePermissions(a, KULTUR)).toMatchObject({ canView: true, canManageContent: false });
   });
 
-  it("an admin outside the board views everything but does not manage content", () => {
-    const p = resolveCommitteePermissions(access({ isAdmin: true }), SPOR);
-    expect(p).toMatchObject({ canView: true, canManageMembers: false, canManageContent: false });
+  it("an admin manages members and content of every committee without being its chair", () => {
+    for (const id of [SPOR, KULTUR]) {
+      const p = resolveCommitteePermissions(access({ isAdmin: true }), id);
+      expect(p).toMatchObject({ canView: true, isChair: false, isAdmin: true, canManageMembers: true, canManageContent: true });
+    }
   });
 
   it("without an active period, board seats and memberships grant nothing", () => {
