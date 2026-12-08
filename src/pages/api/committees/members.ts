@@ -30,6 +30,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (isAuthError(auth)) {
       return res.status(auth.status).json({ error: auth.error });
     }
+    // YK asıl üyeleri YK komitesinde içerik girer ama üye yönetmez.
+    if (!auth.permissions.canManageMembers) {
+      return res.status(403).json({ error: "Üyeleri yalnızca komite başkanı veya admin yönetebilir." });
+    }
 
     const { data: committee } = await supabaseAdmin
       .from("committees")

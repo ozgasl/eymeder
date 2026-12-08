@@ -48,13 +48,19 @@ export async function loadCommitteeAccess(userId: string): Promise<CommitteeAcce
   const isAdmin = roleRow?.role === "admin";
   if (!period) return { ...NO_COMMITTEE_ACCESS, isAdmin };
 
-  const [{ data: board, error: boardError }, { data: memberships, error: memberError }] = await Promise.all([
+  const [
+    { data: board, error: boardError },
+    { data: memberships, error: memberError },
+    { data: boardCommittees, error: boardCommitteeError },
+  ] = await Promise.all([
     supabaseAdmin.from("board_positions").select("organ, title").eq("period_id", period.id).eq("user_id", userId),
     supabaseAdmin.from("committee_members").select("committee_id, role").eq("period_id", period.id).eq("user_id", userId),
+    supabaseAdmin.from("committees").select("id").eq("is_board_committee", true),
   ]);
 
   if (boardError) throw new Error(boardError.message);
   if (memberError) throw new Error(memberError.message);
+  if (boardCommitteeError) throw new Error(boardCommitteeError.message);
 
   return {
     period,
@@ -65,6 +71,7 @@ export async function loadCommitteeAccess(userId: string): Promise<CommitteeAcce
     memberships: (memberships ?? [])
       .filter((m) => isCommitteeRole(m.role))
       .map((m) => ({ committeeId: m.committee_id, role: m.role as CommitteeRole })),
+    boardCommitteeIds: (boardCommittees ?? []).map((c) => c.id),
   };
 }
 
@@ -97,7 +104,7 @@ export async function requireCommitteeChair(
 
   const permissions = resolveCommitteePermissions(access, committeeId);
   if (!permissions.canManageContent) {
-    return { error: "Bu işlemi yalnızca komite başkanı veya admin yapabilir.", status: 403 };
+    return { error: "Bu işlemi yalnızca komite başkanı veya yetkili yönetici yapabilir.", status: 403 };
   }
   return { userId: auth.userId, access, periodId: access.period.id, permissions };
 }
