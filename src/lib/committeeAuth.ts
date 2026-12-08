@@ -82,7 +82,7 @@ export async function requireCommitteeAdmin(
   return { userId: auth.userId, access };
 }
 
-/** Komite içeriği ve üyeleri: yalnızca o komitenin aktif dönem başkanı. */
+/** Komite içeriği ve üyeleri: o komitenin aktif dönem başkanı veya platform admini. */
 export async function requireCommitteeChair(
   req: NextApiRequest,
   committeeId: string,
@@ -96,8 +96,8 @@ export async function requireCommitteeChair(
   }
 
   const permissions = resolveCommitteePermissions(access, committeeId);
-  if (!permissions.isChair) {
-    return { error: "Bu işlemi yalnızca komite başkanı yapabilir.", status: 403 };
+  if (!permissions.canManageContent) {
+    return { error: "Bu işlemi yalnızca komite başkanı veya admin yapabilir.", status: 403 };
   }
   return { userId: auth.userId, access, periodId: access.period.id, permissions };
 }

@@ -88,7 +88,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(200).json({ ok: true });
       }
 
-      if (!canRemoveOwnOrChair({ isChair: auth.permissions.isChair, userId: auth.userId, ownerId: comment.author_id })) {
+      if (!canRemoveOwnOrChair({ isChair: auth.permissions.canManageContent, userId: auth.userId, ownerId: comment.author_id })) {
         return res.status(403).json({ error: "Yorumu yalnızca yazanı ya da komite başkanı silebilir." });
       }
       const { error } = await supabaseAdmin.from("committee_task_comments").delete().eq("id", comment.id);

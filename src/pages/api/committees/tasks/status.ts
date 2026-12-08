@@ -39,7 +39,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const assigneeIds = (task.assignees ?? []).map((a) => a.user_id);
     // Atanmış ama artık komitede olmayan biri: isMember şartı da aranır.
     const allowed =
-      auth.permissions.isChair ||
+      auth.permissions.canManageContent ||
       (auth.permissions.isMember && canChangeTaskStatus({ isChair: false, userId: auth.userId, assigneeIds }));
     if (!allowed) {
       return res.status(403).json({ error: "Yalnızca size atanmış görevlerin durumunu değiştirebilirsiniz." });

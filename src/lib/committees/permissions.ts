@@ -8,8 +8,9 @@
 // - Komiteyi yalnızca üyeleri, aktif dönemin YK + DK kadrosu (asıl + yedek) ve
 //   platform adminleri görür.
 // - Üyeleri yalnızca komite başkanı ekler/çıkarır.
-// - İçeriği yalnızca başkan yönetir; YK ve admin başka komitelerde sadece okur.
-// - Admin yapıyı yönetir: dönem, kurul kadrosu, komite tanımı, başkan atama.
+// - İçeriği başkan yönetir; YK başka komitelerde sadece okur.
+// - Admin yapıyı yönetir (dönem, kurul kadrosu, komite tanımı, başkan atama) ve
+//   (2026-12-08 kararı) tüm komitelerde içerik/üye yönetiminde başkanla aynı yetkiye sahiptir.
 
 export type CommitteeRole = "baskan" | "uye";
 export type BoardOrgan = "yonetim" | "denetim";
@@ -49,6 +50,7 @@ export interface CommitteePermissions {
   canView: boolean;
   isMember: boolean;
   isChair: boolean;
+  isAdmin: boolean;
   canManageMembers: boolean;
   canManageContent: boolean;
 }
@@ -129,8 +131,11 @@ export function resolveCommitteePermissions(
     canView: isMember || canViewAllCommittees(access),
     isMember,
     isChair,
-    canManageMembers: isChair,
-    canManageContent: isChair,
+    isAdmin: access.isAdmin,
+    // Admin her komitede başkanla aynı yazma yetkisine sahip (2026-12-08);
+    // isChair yine yalnızca gerçek başkanı gösterir (rozet için).
+    canManageMembers: isChair || access.isAdmin,
+    canManageContent: isChair || access.isAdmin,
   };
 }
 
