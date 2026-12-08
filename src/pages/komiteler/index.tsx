@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CommitteeAccessDenied } from "@/components/committees/CommitteeAccessDenied";
+import { TrainingVideoDialog } from "@/components/committees/TrainingVideoDialog";
 import { useCommitteeAccess } from "@/hooks/useCommitteeAccess";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -139,6 +140,7 @@ export default function CommitteesPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h1 className="text-3xl font-heading font-bold">Komiteler</h1>
                   <div className="flex flex-wrap gap-2">
+                    <TrainingVideoDialog />
                     <Button asChild variant="outline">
                       <Link href="/komiteler/takvim">
                         <CalendarDays className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -206,7 +208,9 @@ export default function CommitteesPage() {
                     </h2>
                     <p className="flex items-center gap-1 text-sm text-muted-foreground">
                       <Eye className="h-4 w-4" aria-hidden="true" />
-                      Kurul üyesi / admin olarak bu komiteleri yalnızca görüntüleyebilirsiniz.
+                      {access.isAdmin
+                        ? "Admin olarak bu komitelerde başkanla aynı yetkiye sahipsiniz."
+                        : "Kurul üyesi olarak bu komiteleri yalnızca görüntüleyebilirsiniz."}
                     </p>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
