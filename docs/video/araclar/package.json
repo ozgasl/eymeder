@@ -1,0 +1,15 @@
+{
+  "name": "eymeder-komite-video-araclari",
+  "private": true,
+  "type": "module",
+  "description": "Komite eğitim videosunu senaryodan yeniden üreten betikler (seslendirme, kareler, birleştirme).",
+  "scripts": {
+    "ses": "node seslendir.mjs ../komite-egitim-video-senaryosu.md ../ses",
+    "kareler": "node kareler.mjs ..",
+    "video": "node video.mjs .."
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "msedge-tts": "^2.1.1"
+  }
+}
