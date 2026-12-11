@@ -767,6 +767,9 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### Faz 4.3 — Gizlilik tercihleri
+- `profiles.show_email/show_phone` (varsayılan true). `member_profiles` görünümü `member_sees_contact()` ile e-posta/telefonu maskeler (kendisi + staff hep görür). Migration `20261215100000_privacy_preferences.sql`; merge sonrası canlıya uygulanmalı. UI: `PrivacyPreferencesCard` (profile.tsx).
+
 ### 2026-12-11 — Faz 4.1 canlı DB uygulaması + Faz 4.2: Yeni üye karşılama sihirbazı ve profil doluluk kartı
 
 - **Canlı Supabase (`hphimagmntysakwhwdss`):** PR #75 merge sonrası `20261214100000_event_qr_checkin.sql` canlıya uygulandı; `event_attendees` politikaları (`authenticated_read_attendees`), yeni kolonlar (`checked_in_at`, `checked_in_by`) ve anonim erişim engeli canlı rol testiyle doğrulandı (`LIVE_QR_MIGRATION_VERIFIED`).
