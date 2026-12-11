@@ -7,6 +7,7 @@ import { AuthAccessProvider } from "@/contexts/AuthAccessContext";
 import { Toaster } from "@/components/ui/toaster";
 import { WhatsAppFloating } from "@/components/WhatsAppFloating";
 import { Footer } from "@/components/Footer";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { supabase } from "@/integrations/supabase/client";
 import "@/styles/globals.css";
 
@@ -76,6 +77,7 @@ export default function App({ Component, pageProps }: AppProps) {
           </div>
           <Toaster />
           <WhatsAppFloating />
+          {!isPublicPath(router.pathname) && <InstallPrompt />}
         </AuthAccessProvider>
       </LanguageProvider>
     </ThemeProvider>

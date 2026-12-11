@@ -767,6 +767,10 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### Faz 4.4 — PWA
+- `public/sw.js` (yalnız statik varlık önbelleği + `offline.html` yedeği; kimlikli sayfa/API/Supabase asla önbelleğe alınmaz), `InstallPrompt` (_app, yalnız giriş yapılmış sayfalarda; Android yükleme penceresi, iOS talimatı, 30 gün erteleme). `/sw.js` no-cache başlığı next.config.mjs.
+
+
 ### Faz 4.3 canlı + tarih seçici düzeltmesi
 - `20261215100000_privacy_preferences.sql` canlıya uygulandı (show_email/show_phone doğrulandı).
 - Komite formlarında `type="date"/"datetime-local"` (tarayıcı diline bağlı, aa/gg/yyyy hatası) yerine `DatePickerField` (gün.ay.yıl, açılır takvim, saat seçici). Kullanılan yerler: ProjectDialog, TaskDialog, MeetingSections, ActivityDialog, CommitteesAdminTab. Değer biçimi eskisiyle aynı.
