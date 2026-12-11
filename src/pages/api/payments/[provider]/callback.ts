@@ -55,13 +55,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const patch = planOrderUpdate(order, result);
   if (patch) {
     // Guard on the payment_status we read so a concurrent callback can't be overwritten.
-    const { error: updateError } = await supabaseAdmin
+    const { data: updated, error: updateError } = await supabaseAdmin
       .from("orders")
       .update(patch)
       .eq("id", order.id)
-      .eq("payment_status", order.payment_status);
+      .eq("payment_status", order.payment_status)
+      .select("id");
 
-    if (updateError) {
+    if (updateError || !updated || updated.length === 0) {
       // Drop the event so the provider's retry is processed instead of skipped as a duplicate.
       await supabaseAdmin
         .from("payment_events")

@@ -54,24 +54,38 @@ async function requestNewToken(): Promise<{ access_token: string; expires_in: nu
 }
 
 async function getAccessToken(): Promise<string> {
-  const { data: cached } = await supabaseAdmin
-    .from("fonzip_token_cache")
-    .select("access_token, expires_at")
-    .eq("id", TOKEN_ROW_ID)
-    .maybeSingle();
+  const readCached = async () => {
+    const { data: cached } = await supabaseAdmin
+      .from("fonzip_token_cache")
+      .select("access_token, expires_at")
+      .eq("id", TOKEN_ROW_ID)
+      .maybeSingle();
 
-  if (cached && new Date(cached.expires_at as string).getTime() - TOKEN_REFRESH_MARGIN_MS > Date.now()) {
-    return cached.access_token as string;
+    if (cached && new Date(cached.expires_at as string).getTime() - TOKEN_REFRESH_MARGIN_MS > Date.now()) {
+      return cached.access_token as string;
+    }
+    return null;
+  };
+
+  const existing = await readCached();
+  if (existing) return existing;
+
+  try {
+    const { access_token, expires_in } = await requestNewToken();
+    const expiresAt = new Date(Date.now() + expires_in * 1000).toISOString();
+
+    await supabaseAdmin
+      .from("fonzip_token_cache")
+      .upsert({ id: TOKEN_ROW_ID, access_token, expires_at: expiresAt });
+
+    return access_token;
+  } catch (err) {
+    // Fonzip allows one active token per client credential pair; if another
+    // concurrent request just refreshed it and populated the cache, reuse it.
+    const raced = await readCached();
+    if (raced) return raced;
+    throw err;
   }
-
-  const { access_token, expires_in } = await requestNewToken();
-  const expiresAt = new Date(Date.now() + expires_in * 1000).toISOString();
-
-  await supabaseAdmin
-    .from("fonzip_token_cache")
-    .upsert({ id: TOKEN_ROW_ID, access_token, expires_at: expiresAt });
-
-  return access_token;
 }
 
 export interface FonzipUserSearchResult {
@@ -117,32 +131,43 @@ interface FonzipUserRow {
 }
 
 async function postFonzipUsers(token: string, attributes: unknown[], valuesList: string[] = ["id"]): Promise<FonzipUserRow[]> {
-  const res = await fetchWithTimeout(`${FONZIP_BASE_URL}/users`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+  const payload = JSON.stringify({
+    search: {
+      start_page: 1,
+      // Generous enough for a couple of same-value accounts, without paging.
+      how_many: 20,
+      order_by: "id",
+      filter: { condition: "and", attributes },
     },
-    body: JSON.stringify({
-      search: {
-        start_page: 1,
-        // Generous enough for a couple of same-value accounts, without paging.
-        how_many: 20,
-        order_by: "id",
-        filter: { condition: "and", attributes },
-      },
-      values_list: valuesList,
-    }),
+    values_list: valuesList,
   });
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(`Fonzip user search failed: ${data.error_description || data.error || res.status}`);
-  }
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetchWithTimeout(`${FONZIP_BASE_URL}/users`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: payload,
+    });
 
-  // The response envelope key is `user_list`, not `rows`.
-  const data = await res.json();
-  return data.user_list ?? [];
+    if (res.status === 429 && attempt < MAX_RATE_LIMIT_ATTEMPTS) {
+      const retryAfterMs = Number(res.headers.get("retry-after")) * 1000;
+      const waitMs = Number.isFinite(retryAfterMs) && retryAfterMs > 0 ? retryAfterMs : RATE_LIMIT_BACKOFF_MS * attempt;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(waitMs, 8000)));
+      continue;
+    }
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(`Fonzip user search failed: ${data.error_description || data.error || res.status}`);
+    }
+
+    // The response envelope key is `user_list`, not `rows`.
+    const data = await res.json();
+    return data.user_list ?? [];
+  }
 }
 
 // Reads a user's tags without selecting the `tags` field: for each known tag

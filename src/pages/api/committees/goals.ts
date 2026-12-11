@@ -6,6 +6,7 @@ import { isAuthError, requireCommitteeChair } from "@/lib/committeeAuth";
 import { auditDiff } from "@/lib/committees/audit";
 import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { ACTIVITY_KINDS } from "@/lib/committees/calendar";
+import { requireSignedIn } from "@/lib/requireMember";
 
 // Yıllık hedefler: oluşturma (POST), düzenleme (PATCH), silme (DELETE) —
 // yalnızca komite başkanı. Hedef yılı aktif dönemin içinde olmalı. İlerleme
@@ -99,6 +100,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (req.method === "PATCH" || req.method === "DELETE") {
+      const signedIn = await requireSignedIn(req);
+      if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
+
       const parsed = (req.method === "PATCH" ? updateSchema : deleteSchema).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ error: "Hedef bilgileri geçersiz." });
       const { goalId } = parsed.data;

@@ -7,6 +7,7 @@ import { emailCommitteeUsers, siteLink } from "@/lib/committees/committeeMail";
 import { taskAssignedEmail } from "@/lib/committees/emails";
 import { notifyCommitteeUsers, taskLink } from "@/lib/committees/notify";
 import { invalidAssignees } from "@/lib/committees/tasks";
+import { requireSignedIn } from "@/lib/requireMember";
 
 // Kararı göreve dönüştür: başkan. Görev, toplantının projesine (varsa) bağlı,
 // "Yapılacak" durumunda açılır; karar → görev bağlantısı iki yönlü tutulur.
@@ -25,6 +26,10 @@ const bodySchema = z.object({
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  const signedIn = await requireSignedIn(req);
+  if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
+
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Görev bilgileri geçersiz." });
   const body = parsed.data;
@@ -36,10 +41,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .eq("id", body.decisionId)
       .maybeSingle();
     if (!decision) return res.status(404).json({ error: "Karar bulunamadı." });
-    if (decision.task_id) return res.status(409).json({ error: "Bu karar zaten göreve dönüştürüldü." });
 
     const auth = await requireActivityChair(req, decision.activity_id);
     if (isAuthError(auth)) return res.status(auth.status).json({ error: auth.error });
+    if (decision.task_id) return res.status(409).json({ error: "Bu karar zaten göreve dönüştürüldü." });
     const { activity } = auth;
 
     const assigneeIds = [...new Set(body.assigneeIds)];

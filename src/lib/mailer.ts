@@ -7,7 +7,7 @@ const ADMIN_NOTIFICATION_EMAIL = "info@eymeder.com";
 // sending. Never in production: there the content would be an OTP code or a
 // member's contact details sitting in the Vercel logs.
 function isProduction(): boolean {
-  return process.env.VERCEL_ENV === "production";
+  return process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
 }
 
 function getTransporter() {

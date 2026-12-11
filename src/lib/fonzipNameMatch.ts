@@ -80,13 +80,18 @@ export interface NameComparison {
   firstNameMatches: boolean;
 }
 
+const MAX_NAME_TOKENS = 5;
+
 export function compareFonzipName(ourFullName: string | null | undefined, fonzip: FonzipName): NameComparison {
   const { first, last } = splitFonzipName(fonzip);
   if (!first.length && !last.length) return { result: "unknown", firstNameMatches: false };
   const ours = nameTokens(ourFullName);
-  if (!ours.length) return { result: "mismatch", firstNameMatches: false };
+  if (!ours.length || ours.length > MAX_NAME_TOKENS) return { result: "mismatch", firstNameMatches: false };
 
-  const firstOk = first.some((t) => tokenMatches(ours, t));
+  // Match first-name tokens against non-surname tokens when we have both
+  // given name and surname so a surname alone cannot impersonate a first name.
+  const ourFirstCandidates = ours.length >= 2 ? ours.slice(0, -1) : ours;
+  const firstOk = first.some((t) => tokenMatches(ourFirstCandidates, t));
   const lastOk = last.some((t) => tokenMatches(ours, t));
   const result: NameMatch = firstOk && lastOk ? "match" : firstOk || lastOk ? "partial" : "mismatch";
   return { result, firstNameMatches: firstOk };

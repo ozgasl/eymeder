@@ -35,7 +35,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(auth.status).json({ error: auth.error });
   }
 
-  const { code, memberQrCode, note } = req.body as { code?: string; memberQrCode?: string; note?: string };
+  const body = (req.body ?? {}) as { code?: unknown; memberQrCode?: unknown; note?: unknown };
+  const code = typeof body.code === "string" ? body.code : "";
+  const memberQrCode = typeof body.memberQrCode === "string" ? body.memberQrCode : "";
+  const note = body.note;
   const enteredCode = normalizeDiscountCode(code);
   if (!enteredCode) {
     return res.status(400).json({ error: "İndirim kodu gerekli." });
@@ -61,6 +64,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       if (usage.expires_at && new Date(usage.expires_at).getTime() < now.getTime()) {
         return res.status(409).json({ error: "Bu kodun süresi dolmuş." });
+      }
+
+      const { data: holderProfile } = await supabaseAdmin
+        .from("profiles")
+        .select("membership_tier")
+        .eq("id", usage.user_id)
+        .maybeSingle();
+
+      if ((holderProfile as { membership_tier?: string } | null)?.membership_tier !== "dernek_uyesi") {
+        return res.status(403).json({ error: "Bu üye dernek üyesi değil, indirim kodunu kullanamaz." });
       }
 
       const campaign = await loadCampaign(usage.brand_code_id);

@@ -59,8 +59,10 @@ export const toIcsDate = (date: string) => date.replace(/-/g, "");
 
 const DEFAULT_DURATION_MS = 60 * 60 * 1000;
 
+const stripLineBreaks = (value: string) => value.replace(/[\r\n]+/g, "");
+
 function eventLines(event: IcsEvent, stamp: string): string[] {
-  const lines = ["BEGIN:VEVENT", `UID:${event.uid}`, `DTSTAMP:${stamp}`];
+  const lines = ["BEGIN:VEVENT", `UID:${stripLineBreaks(event.uid)}`, `DTSTAMP:${stamp}`];
   if (event.allDay) {
     const startDay = istanbulDate(event.start);
     const lastDay = event.end ? istanbulDate(event.end) : startDay;
@@ -74,7 +76,7 @@ function eventLines(event: IcsEvent, stamp: string): string[] {
   lines.push(`SUMMARY:${escapeIcsText(event.title)}`);
   if (event.description) lines.push(`DESCRIPTION:${escapeIcsText(event.description)}`);
   if (event.location) lines.push(`LOCATION:${escapeIcsText(event.location)}`);
-  if (event.url) lines.push(`URL:${event.url}`);
+  if (event.url) lines.push(`URL:${stripLineBreaks(event.url)}`);
   if (event.updatedAt) lines.push(`LAST-MODIFIED:${toIcsUtc(event.updatedAt)}`);
   lines.push(`STATUS:${event.cancelled ? "CANCELLED" : "CONFIRMED"}`, "END:VEVENT");
   return lines;

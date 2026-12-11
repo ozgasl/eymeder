@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { notifyCommitteeUsers, taskLink } from "@/lib/committees/notify";
 import { isAuthError, requireTaskAccess } from "@/lib/committees/taskAccess";
 import { MAX_COMMENT_LENGTH, canEditComment, canRemoveOwnOrChair, commentRecipients } from "@/lib/committees/taskFiles";
+import { requireSignedIn } from "@/lib/requireMember";
 
 // Görev yorumları (Faz 5b). POST: komite üyesi yorum yazar; sorumlulara,
 // başkana ve daha önce yorum yazanlara uygulama içi bildirim gider. PATCH:
@@ -63,6 +64,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (req.method === "PATCH" || req.method === "DELETE") {
+      const signedIn = await requireSignedIn(req);
+      if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
+
       const parsed = (req.method === "PATCH" ? updateSchema : deleteSchema).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ error: "Yorum 1–4000 karakter olmalı." });
 

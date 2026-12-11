@@ -4,6 +4,7 @@ import { loadCommitteeAccess } from "@/lib/committeeAuth";
 import { ACTIVITY_KIND_LABELS, dueDateAsTimedItem, isActivityKind } from "@/lib/committees/calendar";
 import { buildIcs, type IcsEvent } from "@/lib/committees/ics";
 import { hashFeedToken } from "@/lib/committees/feedToken";
+import { siteBaseUrl } from "@/lib/committees/committeeMail";
 
 // Kişisel ICS akışı: /api/committees/calendar/feed/<token>.ics
 // Takvim uygulamaları oturum taşımadığı için kimlik token'dır. İçerik her
@@ -30,7 +31,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const access = await loadCommitteeAccess(tokenRow.user_id);
     const committeeIds = access.memberships.map((m) => m.committeeId);
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || `https://${req.headers.host}`;
+    const origin = siteBaseUrl();
     const events: IcsEvent[] = [];
 
     if (access.period && committeeIds.length > 0) {
@@ -47,6 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         supabaseAdmin
           .from("committee_tasks")
           .select("id, title, due_on, updated_at, committee:committees(name, slug), assignees:committee_task_assignees!inner(user_id)")
+          .in("committee_id", committeeIds)
           .eq("assignees.user_id", tokenRow.user_id)
           .eq("period_id", access.period.id)
           .neq("status", "tamamlandi")

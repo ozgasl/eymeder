@@ -5,7 +5,9 @@ import type { Database } from "@/integrations/supabase/database.types";
 import { auditDiff } from "@/lib/committees/audit";
 import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { isAuthError, loadCommitteeMemberIds, requireCommitteeChair } from "@/lib/committeeAuth";
+import { removeTaskFiles } from "@/lib/committees/taskAccess";
 import { PROJECT_STATUSES } from "@/lib/committees/tasks";
+import { requireSignedIn } from "@/lib/requireMember";
 
 // Komite projesi oluşturma (POST), düzenleme (PATCH), silme (DELETE).
 // Karar 4: komite içeriğini yalnızca o komitenin aktif dönem başkanı yönetir.
@@ -100,6 +102,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (req.method === "PATCH" || req.method === "DELETE") {
+      const signedIn = await requireSignedIn(req);
+      if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
+
       const parsed = (req.method === "PATCH" ? updateSchema : deleteSchema).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ error: "Proje bilgileri geçersiz." });
       const { projectId } = parsed.data;
@@ -118,7 +123,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       if (req.method === "DELETE") {
-        // Görevler ON DELETE CASCADE ile birlikte silinir.
+        // Görevler ve ek satırları CASCADE ile gider; depodaki dosyaları önce temizle.
+        const { data: projectTasks } = await supabaseAdmin
+          .from("committee_tasks")
+          .select("id")
+          .eq("project_id", projectId);
+        await removeTaskFiles((projectTasks ?? []).map((t) => t.id));
+
         const { error } = await supabaseAdmin.from("committee_projects").delete().eq("id", projectId);
         if (error) throw new Error(error.message);
         await logCommitteeAudit({

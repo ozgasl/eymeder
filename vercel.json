@@ -4,7 +4,7 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "regions": [
-    "iad1"
+    "fra1"
   ],
   "crons": [
     {

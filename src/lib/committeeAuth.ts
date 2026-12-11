@@ -172,6 +172,9 @@ export async function requireActivityChair(
   req: NextApiRequest,
   activityId: string,
 ): Promise<(CommitteeChairResult & { activity: ActivityRow }) | MemberAuthError> {
+  const signedIn = await requireSignedIn(req);
+  if (isAuthError(signedIn)) return signedIn;
+
   const { data: activity } = await supabaseAdmin
     .from("committee_activities")
     .select(ACTIVITY_COLUMNS)

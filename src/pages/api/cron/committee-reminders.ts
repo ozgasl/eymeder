@@ -92,6 +92,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const dryRun = req.query.dry === "1";
   const today = todayInIstanbul();
 
+  let lockAcquired = false;
+  let dispatchStarted = false;
+
   try {
     const { data: period, error: periodError } = await supabaseAdmin
       .from("activity_periods")
@@ -105,6 +108,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const { error: lockError } = await supabaseAdmin.from("committee_digest_runs").insert({ run_on: today });
       if (lockError?.code === "23505") return res.status(200).json({ ok: true, skipped: "already-ran", today });
       if (lockError) throw new Error(lockError.message);
+      lockAcquired = true;
     }
 
     const [tasks, meetings] = await Promise.all([
@@ -119,6 +123,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ ok: true, dryRun: true, today, notifications: reminders.length, digests: digests.size });
     }
 
+    dispatchStarted = true;
     const notificationsSent = await notifyCommitteeRows(
       reminders.map((r) => ({
         userId: r.userId,
@@ -147,6 +152,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(200).json({ ok: true, today, notifications: notificationsSent, emails: sent });
   } catch (error: unknown) {
+    if (lockAcquired && !dispatchStarted) {
+      await supabaseAdmin.from("committee_digest_runs").delete().eq("run_on", today);
+    }
     console.error("committee reminders failed:", error);
     return res.status(500).json({ error: "Hatırlatmalar gönderilemedi." });
   }
