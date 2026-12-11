@@ -767,6 +767,10 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### Faz 4.6 — strictNullChecks etkinleştirildi
+- `tsconfig.json`'da `strictNullChecks: true` açıldı.
+- 15 null-güvenliği hatası giderildi: `fonzipRecheck.ts` (`email: string | null`), `profileService.ts` (`normalizeProfile` / `normalizeUniversity` + `filter` tip korumaları), `messages.tsx` (`created_at` null yedeği), `groups/create.tsx` ve `jobs/create.tsx` (`!data` kontrolü), `verify-code.ts` (`profileError: unknown`).
+
 ### Faz 4.5 — admin.tsx bölündü
 - Markalar, Ürünler, Siparişler sekmeleri `src/components/admin/{BrandsTab,ProductsTab,OrdersTab}.tsx` bileşenlerine taşındı (kendi state/handler'larıyla, davranış aynı). `admin.tsx` 1465 → ~650 satır. Kullanıcılar/Roller sekmeleri ortak veri nedeniyle sayfada kaldı.
 

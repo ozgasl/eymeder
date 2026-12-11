@@ -94,7 +94,7 @@ export default function MessagesPage() {
       setConversations((prev) =>
         prev.map((c) =>
           c.partnerId === partnerId
-            ? { ...c, lastMessage: message.content, lastMessageTime: message.created_at, unreadCount: 0 }
+            ? { ...c, lastMessage: message.content, lastMessageTime: message.created_at ?? c.lastMessageTime, unreadCount: 0 }
             : c
         )
       );
@@ -142,7 +142,7 @@ export default function MessagesPage() {
       setConversations((prev) =>
         prev.map((c) =>
           c.partnerId === selectedPartnerId
-            ? { ...c, lastMessage: data.content, lastMessageTime: data.created_at }
+            ? { ...c, lastMessage: data.content, lastMessageTime: data.created_at ?? c.lastMessageTime }
             : c
         )
       );
@@ -293,10 +293,12 @@ export default function MessagesPage() {
                             >
                               <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                               <p className={`text-xs mt-1 ${isSent ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                                {new Date(msg.created_at).toLocaleTimeString("tr-TR", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
+                                {msg.created_at
+                                  ? new Date(msg.created_at).toLocaleTimeString("tr-TR", {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })
+                                  : ""}
                               </p>
                             </div>
                           </div>
