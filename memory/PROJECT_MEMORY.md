@@ -771,6 +771,9 @@ davranışın aynısını alıyor: boş küme.
 - `tsconfig.json`'da `strictNullChecks: true` açıldı.
 - 15 null-güvenliği hatası giderildi: `fonzipRecheck.ts` (`email: string | null`), `profileService.ts` (`normalizeProfile` / `normalizeUniversity` + `filter` tip korumaları), `messages.tsx` (`created_at` null yedeği), `groups/create.tsx` ve `jobs/create.tsx` (`!data` kontrolü), `verify-code.ts` (`profileError: unknown`).
 
+### Faz 4.5 — admin.tsx bölündü
+- Markalar, Ürünler, Siparişler sekmeleri `src/components/admin/{BrandsTab,ProductsTab,OrdersTab}.tsx` bileşenlerine taşındı (kendi state/handler'larıyla, davranış aynı). `admin.tsx` 1465 → ~650 satır. Kullanıcılar/Roller sekmeleri ortak veri nedeniyle sayfada kaldı.
+
 
 ### Faz 4.4 — PWA
 - `public/sw.js` (yalnız statik varlık önbelleği + `offline.html` yedeği; kimlikli sayfa/API/Supabase asla önbelleğe alınmaz), `InstallPrompt` (_app, yalnız giriş yapılmış sayfalarda; Android yükleme penceresi, iOS talimatı, 30 gün erteleme). `/sw.js` no-cache başlığı next.config.mjs.
