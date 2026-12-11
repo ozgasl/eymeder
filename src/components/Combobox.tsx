@@ -25,6 +25,7 @@ interface ComboboxProps {
   // list, e.g. universities). false: only listed values can be picked.
   allowCustom?: boolean;
   disabled?: boolean;
+  disablePortal?: boolean;
 }
 
 // Matches the way people type Turkish place names: "istanbul" finds
@@ -46,6 +47,7 @@ export function Combobox({
   searchPlaceholder,
   allowCustom = false,
   disabled,
+  disablePortal = false,
   ...rest
 }: ComboboxProps) {
   const [open, setOpen] = useState(false);
@@ -79,7 +81,7 @@ export function Combobox({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+      <PopoverContent portal={!disablePortal} className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command filter={turkishAwareFilter}>
           <CommandInput placeholder={searchPlaceholder} value={search} onValueChange={setSearch} />
           <CommandList>

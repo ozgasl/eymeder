@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { authService } from "@/services/authService";
-import { profileService } from "@/services/profileService";
+import { profileService, type Profile } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, User, Briefcase, GraduationCap, MapPin, Phone, Globe, Linkedin, Twitter, Instagram, Facebook, X, Plus } from "lucide-react";
 import { buildSocialUrl, getSocialHandle } from "@/lib/socialLinks";
@@ -27,6 +27,8 @@ import { MembershipStatusCard } from "@/components/MembershipStatusCard";
 import { EmailPrefsCard } from "@/components/committees/EmailPrefsCard";
 import { MyOrdersCard } from "@/components/MyOrdersCard";
 import { PrivacyDataCard } from "@/components/PrivacyDataCard";
+import { ProfileCompletenessCard } from "@/components/ProfileCompletenessCard";
+import { OnboardingWizardDialog } from "@/components/OnboardingWizardDialog";
 
 interface UniversityEntry {
   university: string;
@@ -39,6 +41,8 @@ export default function ProfilePage() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<any>(null);
+  const [rawProfile, setRawProfile] = useState<Profile | null>(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -94,6 +98,7 @@ export default function ProfilePage() {
   const loadProfile = async (currentUser: any) => {
     const { data, error } = await profileService.getMyProfile();
     if (!error && data) {
+      setRawProfile(data);
       setFullName(data.full_name || "");
       setMembershipTier(data.membership_tier ?? null);
       setFonzipCheckedAt(data.fonzip_checked_at ?? null);
@@ -270,6 +275,26 @@ export default function ProfilePage() {
         <Navigation />
         <main className="container py-8" role="main">
           <MembershipStatusCard tier={membershipTier} fonzipCheckedAt={fonzipCheckedAt} />
+          <ProfileCompletenessCard
+            profile={{
+              full_name: fullName,
+              graduation_year: graduationYear ? Number(graduationYear) : null,
+              phone,
+              city,
+              profession,
+              company,
+              avatar_url: avatarUrl,
+            }}
+            onOpenWizard={() => setWizardOpen(true)}
+          />
+          {rawProfile && (
+            <OnboardingWizardDialog
+              open={wizardOpen}
+              onOpenChange={setWizardOpen}
+              profile={rawProfile}
+              onSaved={() => loadProfile(user)}
+            />
+          )}
           <EmailPrefsCard />
           <Card className="max-w-3xl mx-auto">
             <CardHeader>

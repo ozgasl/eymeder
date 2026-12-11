@@ -7,11 +7,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { StatTile } from "@/components/StatTile";
 import { Button } from "@/components/ui/button";
 import { authService } from "@/services/authService";
-import { profileService, type HomeStats } from "@/services/profileService";
+import { profileService, type HomeStats, type Profile } from "@/services/profileService";
 import { highlightText, type HighlightKey, type HomeHighlights } from "@/lib/homeHighlights";
 import { brandService } from "@/services/brandService";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { supabase } from "@/integrations/supabase/client";
+import { OnboardingWizardDialog } from "@/components/OnboardingWizardDialog";
+import { onboardingStorageKey, shouldAutoOpenOnboarding } from "@/lib/onboarding";
 import {
   Users,
   Calendar,
@@ -46,6 +48,8 @@ export default function Home() {
   const [homeStats, setHomeStats] = useState<HomeStats | null>(null);
   const [highlights, setHighlights] = useState<HomeHighlights | null>(null);
   const [activeBrandCount, setActiveBrandCount] = useState<number | null>(null);
+  const [myProfile, setMyProfile] = useState<Profile | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   // Only for the brands tile's "dernek üyelerine özel" hint — /brands enforces
   // the same rule itself.
   const { isDernekUyesi, isStaff, loading: accessLoading } = useAccessControl({ redirectIfUnauthenticated: false });
@@ -68,21 +72,42 @@ export default function Home() {
         !homeStats.country && "ülke",
       ].filter(Boolean)
     : [];
-  const firstName: string | undefined = user?.user_metadata?.full_name?.trim().split(/\s+/)[0];
+  const firstName: string | undefined =
+    myProfile?.full_name?.trim().split(/\s+/)[0] ||
+    user?.user_metadata?.full_name?.trim().split(/\s+/)[0];
 
   useEffect(() => {
     setMounted(true);
     checkUser();
   }, []);
 
+  const refreshHomeProfileData = () => {
+    profileService.getHomeStats().then(({ data }) => setHomeStats(data));
+    profileService.getMyProfile().then(({ data }) => {
+      if (!data) return;
+      setMyProfile(data);
+      let dismissed = false;
+      try {
+        dismissed = Boolean(window.localStorage.getItem(onboardingStorageKey(data.id)));
+      } catch {
+        dismissed = true;
+      }
+      if (shouldAutoOpenOnboarding(data, dismissed)) {
+        setOnboardingOpen(true);
+      }
+    });
+  };
+
   useEffect(() => {
     if (!user) {
       setHomeStats(null);
       setHighlights(null);
       setActiveBrandCount(null);
+      setMyProfile(null);
+      setOnboardingOpen(false);
       return;
     }
-    profileService.getHomeStats().then(({ data }) => setHomeStats(data));
+    refreshHomeProfileData();
     // Hata (ör. fonksiyon henüz uygulanmamış) satırları gizler, sayfayı bozmaz.
     profileService.getHomeHighlights().then(({ data, error }) => setHighlights(error ? null : data));
     brandService.countActiveBrands().then(({ count }) => setActiveBrandCount(count));
@@ -410,6 +435,14 @@ export default function Home() {
             </section>
           </section>
         </main>
+        {myProfile && (
+          <OnboardingWizardDialog
+            open={onboardingOpen}
+            onOpenChange={setOnboardingOpen}
+            profile={myProfile}
+            onSaved={refreshHomeProfileData}
+          />
+        )}
       </div>
     </>
   );
