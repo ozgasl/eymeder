@@ -1235,6 +1235,8 @@ export type Database = {
       }
       event_attendees: {
         Row: {
+          checked_in_at: string | null
+          checked_in_by: string | null
           created_at: string | null
           event_id: string | null
           id: string
@@ -1242,6 +1244,8 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          checked_in_at?: string | null
+          checked_in_by?: string | null
           created_at?: string | null
           event_id?: string | null
           id?: string
@@ -1249,6 +1253,8 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          checked_in_at?: string | null
+          checked_in_by?: string | null
           created_at?: string | null
           event_id?: string | null
           id?: string
@@ -1256,6 +1262,13 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "event_attendees_checked_in_by_fkey"
+            columns: ["checked_in_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "event_attendees_event_id_fkey"
             columns: ["event_id"]
@@ -2841,6 +2854,10 @@ export type Database = {
     }
     Functions: {
       active_period_id: { Args: never; Returns: string }
+      can_manage_event_checkin: {
+        Args: { p_event_id: string; p_user_id: string }
+        Returns: boolean
+      }
       can_view_all_committees: {
         Args: { check_user_id: string }
         Returns: boolean
@@ -2848,6 +2865,15 @@ export type Database = {
       can_view_committee: {
         Args: { check_committee_id: string; check_user_id: string }
         Returns: boolean
+      }
+      check_in_event_attendee: {
+        Args: {
+          p_attendee_user_id?: string | null
+          p_event_id: string
+          p_qr_token?: string | null
+          p_undo?: boolean
+        }
+        Returns: Json
       }
       decrement_media_likes: { Args: { media_id: string }; Returns: undefined }
       generate_order_number: { Args: never; Returns: string }
