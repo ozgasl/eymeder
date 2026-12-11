@@ -2561,6 +2561,8 @@ export type Database = {
           id: string
           instagram_url: string | null
           is_mentor: boolean | null
+          kvkk_accepted_at: string | null
+          kvkk_policy_version: string | null
           linkedin_url: string | null
           membership_tier: string
           mentor_bio: string | null
@@ -2591,6 +2593,8 @@ export type Database = {
           id: string
           instagram_url?: string | null
           is_mentor?: boolean | null
+          kvkk_accepted_at?: string | null
+          kvkk_policy_version?: string | null
           linkedin_url?: string | null
           membership_tier?: string
           mentor_bio?: string | null
@@ -2621,6 +2625,8 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_mentor?: boolean | null
+          kvkk_accepted_at?: string | null
+          kvkk_policy_version?: string | null
           linkedin_url?: string | null
           membership_tier?: string
           mentor_bio?: string | null

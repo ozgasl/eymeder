@@ -3,7 +3,7 @@ import { Navigation } from "@/components/Navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-const LAST_UPDATED = "30 Ağustos 2026";
+const LAST_UPDATED = "11 Aralık 2026";
 
 export default function CerezPolitikasiPage() {
   return (
@@ -56,16 +56,22 @@ export default function CerezPolitikasiPage() {
                     </TableHeader>
                     <TableBody>
                       <TableRow>
-                        <TableCell className="font-medium">sidebar_state</TableCell>
-                        <TableCell>Çerez (zorunlu/fonksiyonel)</TableCell>
-                        <TableCell>Kenar çubuğu (menü) açık/kapalı tercihinizi hatırlamak için</TableCell>
-                        <TableCell>7 gün</TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell className="font-medium">Oturum bilgisi</TableCell>
+                        <TableCell className="font-medium">Oturum bilgisi (Supabase Auth)</TableCell>
                         <TableCell>Yerel depolama (zorunlu)</TableCell>
                         <TableCell>Giriş yapmış olduğunuzu hatırlamak ve oturumunuzu açık tutmak için — Supabase kimlik doğrulama altyapısı tarafından kullanılır</TableCell>
                         <TableCell>Oturum süresince / çıkış yapana kadar</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="font-medium">Tema tercihi (theme)</TableCell>
+                        <TableCell>Yerel depolama (fonksiyonel)</TableCell>
+                        <TableCell>Açık/koyu görünüm tercihinizi hatırlamak için</TableCell>
+                        <TableCell>Siz değiştirene kadar</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="font-medium">Şifre sıfırlama e-postası (pendingReset)</TableCell>
+                        <TableCell>Yerel depolama (geçici/zorunlu)</TableCell>
+                        <TableCell>Şifre sıfırlama adımında e-posta uygulamanıza geçip geri döndüğünüzde adresinizi korumak için (şifre asla saklanmaz)</TableCell>
+                        <TableCell>İşlem tamamlanana kadar</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>
@@ -79,14 +85,13 @@ export default function CerezPolitikasiPage() {
               <section className="space-y-3">
                 <h2 className="text-xl font-semibold">3. Üçüncü Taraf İçerikler</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  Platform, kendi çerezlerine ek olarak aşağıdaki üçüncü taraf hizmetlere bağlanır.
+                  Platform, kendi depolamasına ek olarak aşağıdaki üçüncü taraf hizmetlere bağlanır.
                   Bu hizmetler kendi gizlilik/çerez politikaları kapsamında, Dernek'in
                   kontrolü dışında kendi teknik verilerini (ör. IP adresiniz) toplayabilir:
                 </p>
                 <ul className="list-disc list-inside text-muted-foreground leading-relaxed space-y-1.5 ml-2">
                   <li><strong className="text-foreground">Google Fonts:</strong> sayfada kullanılan yazı tiplerinin yüklenmesi için tarayıcınız Google'ın sunucularına bağlanır</li>
-                  <li><strong className="text-foreground">Fonzip:</strong> Etkinlikler sayfasındaki bazı içerikler Fonzip platformundan gömülü (iframe) olarak gösterilir; bu alanı görüntülerken Fonzip'in kendi çerezleri geçerli olabilir</li>
-                  <li><strong className="text-foreground">Teknik izleme betiği (softgen.ai):</strong> Platform'un düzgün çalışmasını ve olası hataların tespitini sağlayan bir arka plan betiği çalışır</li>
+                  <li><strong className="text-foreground">Fonzip:</strong> Etkinlikler ve üyelik başvurusu süreçlerinde Fonzip platformuna yönlendirme veya gömülü içerik gösterilebilir; bu alanlarda Fonzip'in kendi çerez politikası geçerlidir</li>
                 </ul>
               </section>
 

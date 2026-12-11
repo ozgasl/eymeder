@@ -1,3 +1,5 @@
+export const KVKK_POLICY_VERSION = "2026-08-30";
+
 export interface VerifySignupBody {
   email: string;
   code: string;

@@ -6,7 +6,7 @@ import { checkMembership, toFonzipStatus, formatFonzipTags } from "@/services/me
 import { withTimeout } from "@/lib/withTimeout";
 import { sendNewMemberNotification } from "@/lib/mailer";
 import { ipBucket, rateLimit, RATE_LIMITED_MESSAGE } from "@/lib/rateLimit";
-import { parseSignupBody } from "@/lib/signupValidation";
+import { KVKK_POLICY_VERSION, parseSignupBody } from "@/lib/signupValidation";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -58,11 +58,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     { isMember: false, membershipFound: null, tags: [] }
   );
 
+  const nowIso = new Date().toISOString();
   const profileUpdate = {
     full_name: fullName,
     graduation_year: graduationYear,
     school_number: schoolNumber,
     phone,
+    kvkk_accepted_at: nowIso,
+    kvkk_policy_version: KVKK_POLICY_VERSION,
     membership_tier: membershipResult.isMember ? "dernek_uyesi" : "mezun_uye",
     fonzip_membership_status: toFonzipStatus(membershipResult.membershipFound),
     fonzip_tags: formatFonzipTags(membershipResult.tags),
@@ -73,7 +76,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // needs to see them as unchecked so they get looked at again.
     ...(membershipResult.membershipFound === null
       ? {}
-      : { fonzip_checked_at: new Date().toISOString() }),
+      : { fonzip_checked_at: nowIso }),
   } as const;
 
   // graduation_year and school_number only ever reach the profile through this
