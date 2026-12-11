@@ -776,6 +776,7 @@ davranışın aynısını alıyor: boş küme.
   - 3 adım: (1) Fotoğraf yükleme + ülke/şehir + meslek grubu/meslek/şirket, (2) Üniversite/bölüm (mevcut ek üniversiteleri ezmeden ilk kaydı günceller) + mentor olma ve uzmanlık etiketleri, (3) Canlı doluluk özeti ve hızlı keşif bağlantıları (`/directory`, `/events`, üyelik kademesine göre `/brands` veya `/fonzip-signup`).
   - `/profile` sayfasına canlı doluluk yüzdesi, eksik alan rozetleri ve **"Adım Adım Tamamla"** düğmesi içeren `ProfileCompletenessCard` eklendi.
   - `PopoverContent` (`portal?: boolean`) ve `Combobox` / `UniversityCombobox` (`disablePortal?: boolean`) genişletildi; modal `Dialog` içinde açılan arama listelerinin kaydırma kilidi önlendi.
+  - **CI lockfile notu:** GitHub Actions Node 22 ile `npm 10` çalıştırırken geliştirme VM'sinde `npm 12` kurulu; `npm 12` `vitest/node_modules/esbuild@0.28.2` ağacını budadığı için `npm 10 ci` hata veriyordu. `package-lock.json` `npx npm@10 install --package-lock-only` ile yeniden üretilerek hem `npm 10` hem `npm 12` ile uyumlu hale getirildi (bundan sonra paket eklerken her zaman `npx npm@10` ile lockfile güncellenmeli).
 
 ### 2026-12-11 — Faz 4.1: Etkinlik QR check-in ve `event_attendees` gizlilik sıkılaştırması
 
