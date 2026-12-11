@@ -27,6 +27,7 @@ import { MembershipStatusCard } from "@/components/MembershipStatusCard";
 import { EmailPrefsCard } from "@/components/committees/EmailPrefsCard";
 import { MyOrdersCard } from "@/components/MyOrdersCard";
 import { PrivacyDataCard } from "@/components/PrivacyDataCard";
+import { PrivacyPreferencesCard } from "@/components/PrivacyPreferencesCard";
 import { ProfileCompletenessCard } from "@/components/ProfileCompletenessCard";
 import { OnboardingWizardDialog } from "@/components/OnboardingWizardDialog";
 
@@ -756,6 +757,7 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
           <MyOrdersCard />
+          <PrivacyPreferencesCard />
           <PrivacyDataCard />
         </main>
       </div>
