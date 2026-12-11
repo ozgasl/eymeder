@@ -84,7 +84,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // an account that signed up "successfully" with both empty and no way to ever
   // match Fonzip. Retry once, and if it still fails undo the signup so the
   // member can start over instead of ending up half-registered.
-  let profileError = null;
+  let profileError: unknown = null;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const { error } = await supabaseAdmin.from("profiles").update(profileUpdate).eq("id", createdUser.user.id);
     profileError = error;

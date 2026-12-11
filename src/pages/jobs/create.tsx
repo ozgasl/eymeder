@@ -49,7 +49,7 @@ export default function CreateJobPage() {
       posted_by: user.id,
     });
 
-    if (error) {
+    if (error || !data) {
       toast({
         title: "Hata",
         description: "İş ilanı oluşturulamadı",

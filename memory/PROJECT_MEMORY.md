@@ -767,6 +767,11 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### Faz 4.6 — strictNullChecks etkinleştirildi
+- `tsconfig.json`'da `strictNullChecks: true` açıldı.
+- 15 null-güvenliği hatası giderildi: `fonzipRecheck.ts` (`email: string | null`), `profileService.ts` (`normalizeProfile` / `normalizeUniversity` + `filter` tip korumaları), `messages.tsx` (`created_at` null yedeği), `groups/create.tsx` ve `jobs/create.tsx` (`!data` kontrolü), `verify-code.ts` (`profileError: unknown`).
+
+
 ### Faz 4.4 — PWA
 - `public/sw.js` (yalnız statik varlık önbelleği + `offline.html` yedeği; kimlikli sayfa/API/Supabase asla önbelleğe alınmaz), `InstallPrompt` (_app, yalnız giriş yapılmış sayfalarda; Android yükleme penceresi, iOS talimatı, 30 gün erteleme). `/sw.js` no-cache başlığı next.config.mjs.
 

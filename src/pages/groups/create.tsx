@@ -67,7 +67,7 @@ export default function CreateGroupPage() {
       created_by: user.id,
     });
 
-    if (error) {
+    if (error || !data) {
       toast({
         title: "Hata",
         description: "Grup oluşturulamadı",

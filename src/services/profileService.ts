@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database, Tables } from "@/integrations/supabase/types";
 import type { HomeHighlights } from "@/lib/homeHighlights";
 import {
   AVATAR_UPLOAD,
@@ -10,7 +10,7 @@ import {
 
 export interface Profile {
   id: string;
-  email: string;
+  email: string | null;
   full_name: string | null;
   avatar_url: string | null;
   bio: string | null;
@@ -109,6 +109,37 @@ export interface SearchFilters {
   city?: string;
 }
 
+function normalizeProfile(
+  row: Tables<"profiles"> | Database["public"]["Views"]["member_profiles"]["Row"],
+  universities: ProfileUniversity[] = []
+): Profile {
+  return {
+    ...row,
+    id: row.id ?? "",
+    email: row.email ?? null,
+    membership_tier: row.membership_tier ?? "mezun_uye",
+    is_mentor: Boolean(row.is_mentor),
+    created_at: row.created_at ?? "",
+    updated_at: row.updated_at ?? "",
+    profile_universities: universities,
+  };
+}
+
+function normalizeUniversity(
+  u: Tables<"profile_universities"> | Database["public"]["Views"]["member_profile_universities"]["Row"]
+): ProfileUniversity {
+  return {
+    id: u.id ?? "",
+    profile_id: u.profile_id ?? "",
+    university: u.university ?? "",
+    department: u.department ?? null,
+    status: u.status ?? null,
+    graduation_year: u.graduation_year ?? null,
+    sort_order: u.sort_order ?? 0,
+    created_at: u.created_at ?? "",
+  };
+}
+
 export const profileService = {
   // Get current user's profile
   // Deliberately reads `profiles`, not `member_profiles`: this is the member's
@@ -132,7 +163,7 @@ export const profileService = {
         .single();
 
       if (error || !data) {
-        return { data, error };
+        return { data: null, error };
       }
 
       // Own rows: read `profile_universities` directly, not the masked view —
@@ -143,8 +174,7 @@ export const profileService = {
         .eq("profile_id", user.id)
         .order("sort_order", { ascending: true });
 
-      const result = { ...data, profile_universities: universities || [] };
-      return { data: result, error };
+      return { data: normalizeProfile(data, (universities || []).map(normalizeUniversity)), error };
     } catch (error: any) {
       console.error("Get my profile error:", error);
       return { data: null, error };
@@ -167,7 +197,7 @@ export const profileService = {
         .single();
 
       if (error || !data) {
-        return { data, error };
+        return { data: null, error };
       }
 
       // Someone else's rows go through the masked view, same as the profile
@@ -178,8 +208,7 @@ export const profileService = {
         .eq("profile_id", userId)
         .order("sort_order", { ascending: true });
 
-      const result = { ...data, profile_universities: universities || [] };
-      return { data: result, error };
+      return { data: normalizeProfile(data, (universities || []).map(normalizeUniversity)), error };
     } catch (error: any) {
       console.error("Get profile by ID error:", error);
       return { data: null, error };
@@ -202,7 +231,7 @@ export const profileService = {
       .select()
       .single();
 
-    return { data, error };
+    return { data: data ? normalizeProfile(data) : null, error };
   },
 
   // Replace the signed-in member's university list. Delete-then-insert rather
@@ -306,7 +335,7 @@ export const profileService = {
 
       const { data, error } = await query;
 
-      return { data: data || [], error };
+      return { data: (data || []).map((row) => normalizeProfile(row)), error };
     } catch (error: any) {
       console.error("Search alumni error:", error);
       return { data: [], error };
@@ -326,7 +355,9 @@ export const profileService = {
         return { data: [], error };
       }
 
-      const uniqueDepartments = [...new Set(data?.map(p => p.department).filter(Boolean) || [])];
+      const uniqueDepartments = [
+        ...new Set((data?.map((p) => p.department) || []).filter((v): v is string => Boolean(v))),
+      ];
       return { data: uniqueDepartments, error: null };
     } catch (error: any) {
       console.error("Get departments error:", error);
@@ -347,7 +378,9 @@ export const profileService = {
         return { data: [], error };
       }
 
-      const uniqueCities = [...new Set(data?.map(p => p.city).filter(Boolean) || [])];
+      const uniqueCities = [
+        ...new Set((data?.map((p) => p.city) || []).filter((v): v is string => Boolean(v))),
+      ];
       return { data: uniqueCities, error: null };
     } catch (error: any) {
       console.error("Get cities error:", error);
@@ -452,15 +485,14 @@ export const profileService = {
         for (const u of universities || []) {
           if (!u.profile_id) continue;
           const list = universitiesByProfile.get(u.profile_id) || [];
-          list.push(u);
+          list.push(normalizeUniversity(u));
           universitiesByProfile.set(u.profile_id, list);
         }
       }
 
-      const result = allProfiles.map((p) => ({
-        ...p,
-        profile_universities: (p.id && universitiesByProfile.get(p.id)) || [],
-      }));
+      const result = allProfiles.map((p) =>
+        normalizeProfile(p, (p.id && universitiesByProfile.get(p.id)) || [])
+      );
 
       return { data: result, error: null };
     } catch (error: any) {
