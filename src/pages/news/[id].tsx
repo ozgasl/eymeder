@@ -1,49 +1,40 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { authService } from "@/services/authService";
 import { newsService } from "@/services/newsService";
-import { Loader2, Calendar, Eye, User, ArrowLeft } from "lucide-react";
+import { Loader2, Calendar, Eye, ArrowLeft } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { tr } from "date-fns/locale";
 
 export default function NewsDetailPage() {
   const router = useRouter();
   const { id } = router.query;
-  const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [news, setNews] = useState<any>(null);
 
   useEffect(() => {
-    checkAuth();
-  }, []);
-
-  useEffect(() => {
-    if (id) {
-      loadNews();
+    if (!router.isReady) return;
+    if (typeof id !== "string" || !id) {
+      setLoading(false);
+      return;
     }
-  }, [id]);
+    let active = true;
+    newsService.getNewsById(id).then(({ data, error }) => {
+      if (!active) return;
+      if (!error && data) setNews(data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [router.isReady, id]);
 
-  const checkAuth = async () => {
-    const currentUser = await authService.getCurrentUser();
-    setUser(currentUser);
-    setLoading(false);
-  };
-
-  const loadNews = async () => {
-    const { data, error } = await newsService.getNewsById(id as string);
-    if (!error && data) {
-      setNews(data);
-    }
-  };
-
-  if (loading || !news) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -51,11 +42,29 @@ export default function NewsDetailPage() {
     );
   }
 
+  if (!news) {
+    return (
+      <>
+        <SEO title="Haber Bulunamadı - Eyüboğlu Mezunlar Derneği" />
+        <div className="min-h-screen bg-background">
+          <Navigation />
+          <main className="container py-12">
+            <Card className="max-w-lg mx-auto">
+              <CardContent className="py-12 text-center space-y-4">
+                <h1 className="text-2xl font-bold">Haber bulunamadı</h1>
+                <p className="text-muted-foreground">Aradığınız haber kaldırılmış veya bağlantı geçersiz olabilir.</p>
+                <Button onClick={() => router.push("/news")}>Haberlere Dön</Button>
+              </CardContent>
+            </Card>
+          </main>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      <Head>
-        <SEO title={news.title} description={news.content.substring(0, 150)} />
-      </Head>
+      <SEO title={news.title} description={(news.content ?? "").substring(0, 150)} />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">

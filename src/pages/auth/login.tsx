@@ -29,12 +29,21 @@ export default function LoginPage() {
       });
 
       if (error) {
-        setError(error.message);
+        const msg = error.message.toLowerCase();
+        if (msg.includes("invalid login credentials")) {
+          setError("E-posta adresi veya şifre hatalı.");
+        } else if (msg.includes("email not confirmed")) {
+          setError("E-posta adresiniz henüz doğrulanmamış.");
+        } else if (msg.includes("too many requests") || msg.includes("rate limit")) {
+          setError("Çok fazla giriş denemesi yapıldı. Lütfen bir süre sonra tekrar deneyin.");
+        } else {
+          setError("Giriş yapılamadı. Lütfen bilgilerinizi kontrol edin.");
+        }
       } else if (data.user) {
         router.push("/");
       }
-    } catch (err: any) {
-      setError(err.message || "Giriş başarısız");
+    } catch {
+      setError("Giriş yapılamadı. Lütfen tekrar deneyin.");
     } finally {
       setLoading(false);
     }

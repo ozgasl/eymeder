@@ -18,7 +18,6 @@ export const orderService = {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
-    console.log("getMyOrders:", { data, error });
     return { data, error };
   },
 
@@ -29,7 +28,6 @@ export const orderService = {
       .select("*, order_items(*, products(*), product_variants(*)), profiles(full_name, email)")
       .order("created_at", { ascending: false });
 
-    console.log("getAllOrders:", { data, error });
     return { data, error };
   },
 
@@ -41,7 +39,6 @@ export const orderService = {
       .eq("id", id)
       .single();
 
-    console.log("getOrderById:", { data, error });
     return { data, error };
   },
 
@@ -64,13 +61,16 @@ export const orderService = {
       .eq("user_id", user.id);
 
     if (!cartItems || cartItems.length === 0) {
-      return { data: null, error: { message: "Cart is empty" } };
+      return { data: null, error: { message: "Sepetiniz boş." } };
     }
 
     // Validate options and stock per line (the DB trigger decrements stock later)
     const requested = new Map<string, number>();
     for (const item of cartItems) {
       const product = item.products as any;
+      if (!product || product.is_active === false) {
+        return { data: null, error: { message: "Sepetinizdeki bir ürün artık satışta değil." } };
+      }
       const missing = missingOptionMessage(product, {
         variantId: item.variant_id,
         graduationYear: item.graduation_year,
@@ -86,7 +86,7 @@ export const orderService = {
       if (shortage) return { data: null, error: { message: shortage } };
     }
 
-    // Calculate total
+    // Calculate total (server trigger recomputes authoritative total_amount)
     const totalAmount = cartItems.reduce((sum, item) => {
       return sum + (item.products.price * item.quantity);
     }, 0);
@@ -109,7 +109,7 @@ export const orderService = {
       .single();
 
     if (orderError) {
-      console.log("createOrder error:", orderError);
+      console.error("createOrder error:", orderError);
       return { data: null, error: orderError };
     }
 
@@ -130,7 +130,12 @@ export const orderService = {
       .insert(orderItems);
 
     if (itemsError) {
-      console.log("createOrderItems error:", itemsError);
+      console.error("createOrderItems error:", itemsError);
+      // Mark empty order cancelled so it does not stay pending with 0 items.
+      await supabase
+        .from("orders")
+        .update({ status: "cancelled", updated_at: new Date().toISOString() })
+        .eq("id", order.id);
       return { data: null, error: itemsError };
     }
 
@@ -140,7 +145,6 @@ export const orderService = {
       .delete()
       .eq("user_id", user.id);
 
-    console.log("createOrder success:", { order });
     return { data: order, error: null };
   },
 
@@ -153,7 +157,6 @@ export const orderService = {
       .select()
       .single();
 
-    console.log("updateOrderStatus:", { data, error });
     return { data, error };
   },
 
@@ -166,7 +169,6 @@ export const orderService = {
       .select()
       .single();
 
-    console.log("updatePaymentStatus:", { data, error });
     return { data, error };
   },
 
@@ -179,7 +181,6 @@ export const orderService = {
       .select()
       .single();
 
-    console.log("uploadPaymentProof:", { data, error });
     return { data, error };
   },
 
@@ -192,7 +193,6 @@ export const orderService = {
       .select()
       .single();
 
-    console.log("cancelOrder:", { data, error });
     return { data, error };
   },
 };

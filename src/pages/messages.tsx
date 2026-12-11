@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,12 +9,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { messageService, type Message, type ConversationPreview } from "@/services/messageService";
+import { profileService } from "@/services/profileService";
+import { supabase } from "@/integrations/supabase/client";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { AccessRestricted } from "@/components/AccessRestricted";
 import { Loader2, Send, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function MessagesPage() {
+  const router = useRouter();
   const { toast } = useToast();
   const { loading: accessLoading, user, isDernekUyesi } = useAccessControl();
   const [conversationsLoading, setConversationsLoading] = useState(true);
@@ -29,38 +33,83 @@ export default function MessagesPage() {
     }
   }, [accessLoading, isDernekUyesi]);
 
+  // Allow starting or opening a chat via /messages?to=<userId> (e.g. from Directory)
   useEffect(() => {
-    if (selectedPartnerId) {
-      loadConversation();
-      subscribeToNewMessages();
+    if (!router.isReady || accessLoading || !isDernekUyesi || conversationsLoading || !user) return;
+    const to = typeof router.query.to === "string" ? router.query.to : null;
+    if (!to || to === user.id) return;
+
+    const existing = conversations.find((c) => c.partnerId === to);
+    if (existing) {
+      setSelectedPartnerId(to);
+      return;
     }
-  }, [selectedPartnerId]);
+
+    let active = true;
+    profileService.getProfileById(to).then(({ data }) => {
+      if (!active || !data) return;
+      setConversations((prev) => {
+        if (prev.some((c) => c.partnerId === data.id)) return prev;
+        return [
+          {
+            partnerId: data.id,
+            partnerName: data.full_name || "Kullanıcı",
+            partnerAvatar: data.avatar_url || null,
+            lastMessage: "",
+            lastMessageTime: new Date().toISOString(),
+            unreadCount: 0,
+          },
+          ...prev,
+        ];
+      });
+      setSelectedPartnerId(data.id);
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query.to, accessLoading, isDernekUyesi, conversationsLoading, user?.id]);
+
+  useEffect(() => {
+    if (!selectedPartnerId || !user) return;
+    let active = true;
+    const partnerId = selectedPartnerId;
+
+    const load = async () => {
+      const { data } = await messageService.getConversation(partnerId);
+      if (!active) return;
+      setMessages(data || []);
+      await messageService.markAsRead(partnerId);
+      if (!active) return;
+      setConversations((prev) =>
+        prev.map((c) => (c.partnerId === partnerId ? { ...c, unreadCount: 0 } : c))
+      );
+    };
+
+    load();
+
+    const channel = messageService.subscribeToMessages(user.id, partnerId, (message) => {
+      setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.partnerId === partnerId
+            ? { ...c, lastMessage: message.content, lastMessageTime: message.created_at, unreadCount: 0 }
+            : c
+        )
+      );
+      messageService.markAsRead(partnerId);
+    });
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [selectedPartnerId, user]);
 
   const loadConversations = async () => {
     const { data } = await messageService.getConversations();
     setConversations(data || []);
     setConversationsLoading(false);
-  };
-
-  const loadConversation = async () => {
-    if (!selectedPartnerId) return;
-
-    const { data } = await messageService.getConversation(selectedPartnerId);
-    setMessages(data || []);
-    await messageService.markAsRead(selectedPartnerId);
-  };
-
-  const subscribeToNewMessages = () => {
-    if (!selectedPartnerId || !user) return;
-
-    const channel = messageService.subscribeToMessages(user.id, selectedPartnerId, (message) => {
-      setMessages((prev) => [...prev, message]);
-      messageService.markAsRead(selectedPartnerId);
-    });
-
-    return () => {
-      channel?.unsubscribe();
-    };
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -78,6 +127,13 @@ export default function MessagesPage() {
       });
     } else if (data) {
       setMessages((prev) => [...prev, data]);
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.partnerId === selectedPartnerId
+            ? { ...c, lastMessage: data.content, lastMessageTime: data.created_at }
+            : c
+        )
+      );
       setNewMessage("");
     }
     setSending(false);

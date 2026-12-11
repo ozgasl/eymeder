@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -131,9 +130,7 @@ export default function GalleryPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Fotoğraf & Video Galerisi" description="Mezunların anıları" />
-      </Head>
+      <SEO title="Fotoğraf & Video Galerisi" description="Mezunların anıları" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">
@@ -280,9 +277,9 @@ export default function GalleryPage() {
                   <Card key={item.id} className="overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow">
                     <div className="relative aspect-video bg-muted">
                       {item.media_type === "photo" ? (
-                        <img src={item.media_url} alt={item.title} className="w-full h-full object-cover" />
+                        <img src={item.media_url} alt={item.title} loading="lazy" className="w-full h-full object-cover" />
                       ) : (
-                        <video src={item.media_url} className="w-full h-full object-cover" controls />
+                        <video src={item.media_url} preload="metadata" className="w-full h-full object-cover" controls />
                       )}
                       <div className="absolute top-2 right-2">
                         <Badge variant={item.media_type === "photo" ? "default" : "secondary"}>

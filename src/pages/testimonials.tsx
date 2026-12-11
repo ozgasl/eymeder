@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -109,9 +108,7 @@ export default function TestimonialsPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Bir Mezun Bir Hikaye" description="Eyüboğlu mezunlarının hikayeleri" />
-      </Head>
+      <SEO title="Bir Mezun Bir Hikaye" description="Eyüboğlu mezunlarının hikayeleri" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -71,9 +70,7 @@ export default function CreateNewsPage() {
   if (!isStaff) {
     return (
       <>
-        <Head>
-          <SEO title="Haber Ekle" />
-        </Head>
+        <SEO title="Haber Ekle" />
         <div className="min-h-screen bg-background">
           <Navigation />
           <AccessRestricted variant="staff" featureName="Haber paylaşımı" />
@@ -84,9 +81,7 @@ export default function CreateNewsPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Haber Ekle" />
-      </Head>
+      <SEO title="Haber Ekle" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">

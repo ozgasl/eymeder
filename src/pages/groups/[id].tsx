@@ -13,6 +13,7 @@ import { authService } from "@/services/authService";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users, Globe, Lock, UserPlus, UserMinus, Send, Heart, MessageCircle } from "lucide-react";
 import { groupCategoryLabel } from "@/lib/groupCategories";
+import { safeHttpUrl } from "@/lib/safeUrl";
 
 export default function GroupDetailPage() {
   const router = useRouter();
@@ -39,18 +40,21 @@ export default function GroupDetailPage() {
       router.push("/auth/login");
     } else {
       setUser(currentUser);
-      await Promise.all([loadGroup(), loadPosts()]);
+      await Promise.all([loadGroup(currentUser.id), loadPosts()]);
       setLoading(false);
     }
   };
 
-  const loadGroup = async () => {
+  const loadGroup = async (activeUserId?: string) => {
     if (!id || typeof id !== "string") return;
 
+    const uid = activeUserId ?? user?.id;
     const { data, error } = await groupService.getGroupById(id);
     if (!error && data) {
       setGroup(data);
-      const membership = data.group_members?.find((m: any) => m.member.id === user?.id);
+      const membership = uid
+        ? data.group_members?.find((m: any) => m.member?.id === uid || m.user_id === uid)
+        : undefined;
       setIsMember(!!membership);
     }
   };
@@ -217,9 +221,9 @@ export default function GroupDetailPage() {
                       {group.group_members?.length || 0} üye
                     </div>
 
-                    {group.external_link && (
+                    {safeHttpUrl(group.external_link) && (
                       <Button variant="outline" className="w-full gap-2" asChild>
-                        <a href={group.external_link} target="_blank" rel="noreferrer">
+                        <a href={safeHttpUrl(group.external_link)!} target="_blank" rel="noopener noreferrer">
                           <MessageCircle className="h-4 w-4" />
                           Gruba Bağlan
                         </a>

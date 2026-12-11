@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import Link from "next/link";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
@@ -51,9 +50,7 @@ export default function NewsPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Mezunlarımızdan Haberler" description="Eyüboğlu mezunlarından haberler" />
-      </Head>
+      <SEO title="Mezunlarımızdan Haberler" description="Eyüboğlu mezunlarından haberler" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">

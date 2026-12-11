@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +23,7 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
-  const [orderId, setOrderId] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
   const [bankDetails, setBankDetails] = useState<BankInstructions | null>(null);
 
   // Form fields
@@ -50,7 +49,7 @@ export default function CheckoutPage() {
   };
 
   const calculateTotal = () => {
-    return cartItems.reduce((sum, item) => sum + item.products.price * item.quantity, 0);
+    return cartItems.reduce((sum, item) => sum + (item.products?.price ?? 0) * item.quantity, 0);
   };
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
@@ -76,24 +75,21 @@ export default function CheckoutPage() {
       return;
     }
 
-    setOrderId(order.id);
+    setOrderNumber(order.order_number || order.id.slice(0, 8));
 
     if (paymentMethod === "iyzico") {
-      // Initialize Iyzico payment
-      const { success, paymentPageUrl, error: paymentError } = await paymentService.initializeIyzicoPayment({
-        orderId: order.id,
-        amount: calculateTotal(),
-        buyerEmail: order.user_id,
-        buyerName: shippingAddress,
-        buyerPhone: shippingPhone,
-      });
+      // Server-side initialize reads buyer profile and order total from DB.
+      const result = await paymentService.initializePayment(order.id, "iyzico");
 
-      if (success && paymentPageUrl) {
-        window.location.href = paymentPageUrl;
+      if (result.status === "redirect") {
+        window.location.href = result.url;
       } else {
         toast({
           title: "Ödeme Hatası",
-          description: paymentError || "Iyzico entegrasyonu henüz tamamlanmadı. Havale ile ödeme yapabilirsiniz.",
+          description:
+            result.status === "error"
+              ? result.message
+              : "Iyzico entegrasyonu henüz tamamlanmadı. Havale ile ödeme yapabilirsiniz.",
           variant: "destructive",
         });
         setProcessing(false);
@@ -113,9 +109,7 @@ export default function CheckoutPage() {
   if (loading) {
     return (
       <>
-        <Head>
-          <SEO title="Ödeme - Mezun Store" />
-        </Head>
+        <SEO title="Ödeme - Mezun Store" />
         <div className="min-h-screen bg-background">
           <Navigation />
           <main className="container py-8">
@@ -133,9 +127,7 @@ export default function CheckoutPage() {
 
     return (
       <>
-        <Head>
-          <SEO title="Sipariş Tamamlandı - Mezun Store" />
-        </Head>
+        <SEO title="Sipariş Tamamlandı - Mezun Store" />
         <div className="min-h-screen bg-background">
           <Navigation />
           <main className="container py-8">
@@ -149,7 +141,7 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <h1 className="text-2xl font-bold mb-2">Siparişiniz Alındı!</h1>
-                    <p className="text-muted-foreground">Sipariş No: {orderId.slice(0, 8)}</p>
+                    <p className="text-muted-foreground">Sipariş No: {orderNumber}</p>
                   </div>
 
                   {paymentMethod === "bank_transfer" && (
@@ -184,7 +176,7 @@ export default function CheckoutPage() {
                         </div>
                         <div className="pt-4 border-t">
                           <p className="text-sm text-muted-foreground">
-                            ⚠️ Ödeme dekontunu admin@eymeder.com adresine gönderin.
+                            ⚠️ Ödeme dekontunu info@eymeder.com adresine gönderin.
                           </p>
                         </div>
                       </CardContent>
@@ -196,7 +188,7 @@ export default function CheckoutPage() {
                       Alışverişe Devam
                     </Button>
                     <Button onClick={() => router.push("/profile")} className="flex-1">
-                      Siparişlerime Git
+                      Profilime Git
                     </Button>
                   </div>
                 </CardContent>
@@ -210,9 +202,7 @@ export default function CheckoutPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Ödeme - Mezun Store" />
-      </Head>
+      <SEO title="Ödeme - Mezun Store" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">

@@ -95,7 +95,7 @@ const NAV_GROUPS: NavGroup[] = [
     key: "membership",
     label: "Üyelik",
     items: [
-      { href: "http://eymeder.com/neden-uye-olmaliyim", label: "Neden Üye Olmalıyım?", external: true },
+      { href: "https://eymeder.com/neden-uye-olmaliyim", label: "Neden Üye Olmalıyım?", external: true },
       { href: "https://fonzip.com/eymeder/form/uyelik-basvuru-formu", label: "Üyelik Başvuru", external: true },
       { href: "https://fonzip.com/eymeder/odeme", label: "Aidat Öde", external: true },
       { href: "https://fonzip.com/eymeder/bagis-yap", label: "Bağış Yap", external: true },
@@ -179,8 +179,8 @@ export function Navigation() {
 
   const loadAccess = async (userId: string) => {
     const [{ data: profile }, { data: roleRow }, committeeAccess] = await Promise.all([
-      supabase.from("profiles").select("membership_tier, avatar_url").eq("id", userId).single(),
-      supabase.from("roles").select("role").eq("user_id", userId).single(),
+      supabase.from("profiles").select("membership_tier, avatar_url").eq("id", userId).maybeSingle(),
+      supabase.from("roles").select("role").eq("user_id", userId).maybeSingle(),
       committeeService.getMyAccess(),
     ]);
     // Komite modülü yalnızca komite üyeleri, YK/DK kadrosu ve adminler için.
@@ -410,36 +410,42 @@ export function Navigation() {
           )}
 
           {/* User Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button 
-                variant="ghost" 
-                className="relative h-10 w-10 rounded-full focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                aria-label={`Kullanıcı menüsü: ${user?.email}`}
-                aria-haspopup="true"
-              >
-                <Avatar className="h-10 w-10">
-                  <AvatarImage src={avatarUrl ?? undefined} alt={`${user?.email} profil resmi`} />
-                  <AvatarFallback className="bg-primary text-primary-foreground">
-                    {user?.email?.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" role="menu">
-              <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => router.push("/profile")} role="menuitem">
-                <User className="mr-2 h-4 w-4" aria-hidden="true" />
-                Profilim
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleSignOut} role="menuitem">
-                <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-                Çıkış Yap
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  className="relative h-10 w-10 rounded-full focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                  aria-label={`Kullanıcı menüsü: ${user.email}`}
+                  aria-haspopup="true"
+                >
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src={avatarUrl ?? undefined} alt={`${user.email} profil resmi`} />
+                    <AvatarFallback className="bg-primary text-primary-foreground">
+                      {user.email?.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" role="menu">
+                <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => router.push("/profile")} role="menuitem">
+                  <User className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Profilim
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleSignOut} role="menuitem">
+                  <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Çıkış Yap
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button size="sm" asChild>
+              <Link href="/auth/login">Giriş Yap</Link>
+            </Button>
+          )}
         </div>
       </div>
 
