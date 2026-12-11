@@ -132,7 +132,6 @@ export const profileService = {
         .single();
 
       if (error || !data) {
-        console.log("Get my profile:", { data, error });
         return { data, error };
       }
 
@@ -145,7 +144,6 @@ export const profileService = {
         .order("sort_order", { ascending: true });
 
       const result = { ...data, profile_universities: universities || [] };
-      console.log("Get my profile:", { data: result, error });
       return { data: result, error };
     } catch (error: any) {
       console.error("Get my profile error:", error);
@@ -169,7 +167,6 @@ export const profileService = {
         .single();
 
       if (error || !data) {
-        console.log("Get profile by ID:", { data, error });
         return { data, error };
       }
 
@@ -182,7 +179,6 @@ export const profileService = {
         .order("sort_order", { ascending: true });
 
       const result = { ...data, profile_universities: universities || [] };
-      console.log("Get profile by ID:", { data: result, error });
       return { data: result, error };
     } catch (error: any) {
       console.error("Get profile by ID error:", error);
@@ -206,7 +202,6 @@ export const profileService = {
       .select()
       .single();
 
-    console.log("updateMyProfile:", { data, error });
     return { data, error };
   },
 
@@ -311,7 +306,6 @@ export const profileService = {
 
       const { data, error } = await query;
 
-      console.log("Search alumni:", { filters, data, error });
       return { data: data || [], error };
     } catch (error: any) {
       console.error("Search alumni error:", error);
@@ -415,42 +409,60 @@ export const profileService = {
   // admin still gets every column (member_sees_full_profile is true for
   // staff), while a member without the "Dernek Üyesi" tag gets a directory of
   // names, schools and graduation years — which is the rule.
+  //
+  // Paginated in 500-row windows to avoid PostgREST's default 1000-row ceiling,
+  // and university lookups are chunked in 200-UUID batches to avoid 414 URI Too Long.
   async getAllProfiles(): Promise<{ data: Profile[]; error: any }> {
     try {
-      const { data, error } = await supabase
-        .from("member_profiles")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const PAGE_SIZE = 500;
+      const UNIVERSITY_BATCH_SIZE = 200;
+      const allProfiles: any[] = [];
 
-      if (error || !data) {
-        console.log("Get all profiles:", { data, error });
-        return { data: data || [], error };
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data: page, error } = await supabase
+          .from("member_profiles")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, from + PAGE_SIZE - 1);
+
+        if (error) {
+          return { data: [], error };
+        }
+        if (!page || page.length === 0) {
+          break;
+        }
+        allProfiles.push(...page);
+        if (page.length < PAGE_SIZE) {
+          break;
+        }
       }
 
-      const ids = data.map((p) => p.id).filter((id): id is string => !!id);
-      const { data: universities } = ids.length
-        ? await supabase
-            .from("member_profile_universities")
-            .select("*")
-            .in("profile_id", ids)
-            .order("sort_order", { ascending: true })
-        : { data: [] as any[] };
-
+      const ids = allProfiles.map((p) => p.id).filter((id): id is string => !!id);
       const universitiesByProfile = new Map<string, ProfileUniversity[]>();
-      for (const u of universities || []) {
-        if (!u.profile_id) continue;
-        const list = universitiesByProfile.get(u.profile_id) || [];
-        list.push(u);
-        universitiesByProfile.set(u.profile_id, list);
+
+      for (let i = 0; i < ids.length; i += UNIVERSITY_BATCH_SIZE) {
+        const batch = ids.slice(i, i + UNIVERSITY_BATCH_SIZE);
+        const { data: universities } = await supabase
+          .from("member_profile_universities")
+          .select("*")
+          .in("profile_id", batch)
+          .order("sort_order", { ascending: true });
+
+        for (const u of universities || []) {
+          if (!u.profile_id) continue;
+          const list = universitiesByProfile.get(u.profile_id) || [];
+          list.push(u);
+          universitiesByProfile.set(u.profile_id, list);
+        }
       }
 
-      const result = data.map((p) => ({
+      const result = allProfiles.map((p) => ({
         ...p,
         profile_universities: (p.id && universitiesByProfile.get(p.id)) || [],
       }));
 
-      console.log("Get all profiles:", { data: result, error });
-      return { data: result, error };
+      return { data: result, error: null };
     } catch (error: any) {
       console.error("Get all profiles error:", error);
       return { data: [], error };

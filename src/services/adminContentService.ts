@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
  * to PostgREST, so every write selects the affected ids back and reports
  * `affected: 0` instead of pretending it worked.
  */
-export type AdminContentKind = "events" | "jobs" | "news";
+export type AdminContentKind = "events" | "jobs" | "news" | "testimonials";
 
 export interface AdminContentItem {
   id: string;
@@ -26,8 +26,8 @@ export interface AdminContentItem {
 }
 
 interface KindConfig {
-  table: "events" | "job_postings" | "news";
-  visibleColumn: "is_approved" | "is_active" | "published";
+  table: "events" | "job_postings" | "news" | "testimonials";
+  visibleColumn: "is_approved" | "is_active" | "published" | "approved";
   select: string;
   orderBy: string;
   toItem: (row: any) => AdminContentItem;
@@ -35,6 +35,12 @@ interface KindConfig {
 
 const joinParts = (...parts: Array<string | null | undefined>) =>
   parts.filter((p) => p && String(p).trim()).join(" · ") || null;
+
+const truncateQuote = (quote: string | null | undefined, max = 90) => {
+  const clean = (quote ?? "").trim().replace(/\s+/g, " ");
+  if (!clean) return "(Boş görüş)";
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+};
 
 const committeeOf = (link: unknown): string | null => {
   const row = (Array.isArray(link) ? link[0] : link) as { committee?: { name?: string } | null } | null | undefined;
@@ -85,6 +91,21 @@ export const ADMIN_CONTENT_CONFIG: Record<AdminContentKind, KindConfig> = {
       date: row.created_at,
       owner: row.author?.full_name ?? null,
       visible: row.published === true,
+    }),
+  },
+  testimonials: {
+    table: "testimonials",
+    visibleColumn: "approved",
+    select:
+      "id, quote, achievement, current_position, approved, featured, created_at, author:member_profiles!testimonials_user_id_fkey(full_name)",
+    orderBy: "created_at",
+    toItem: (row) => ({
+      id: row.id,
+      title: truncateQuote(row.quote),
+      detail: joinParts(row.current_position, row.achievement),
+      date: row.created_at,
+      owner: row.author?.full_name ?? null,
+      visible: row.approved === true,
     }),
   },
 };

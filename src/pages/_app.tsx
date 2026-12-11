@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import type { AppProps } from "next/app";
 import { ThemeProvider } from "@/contexts/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { AuthAccessProvider } from "@/contexts/AuthAccessContext";
 import { Toaster } from "@/components/ui/toaster";
 import { WhatsAppFloating } from "@/components/WhatsAppFloating";
 import { Footer } from "@/components/Footer";
@@ -10,8 +11,13 @@ import { supabase } from "@/integrations/supabase/client";
 import "@/styles/globals.css";
 
 function isPublicPath(pathname: string): boolean {
+  if (pathname === "/news/create" || pathname === "/events/create") {
+    return false;
+  }
   return (
     pathname === "/welcome" ||
+    pathname === "/404" ||
+    pathname === "/fonzip-signup" ||
     pathname === "/kvkk" ||
     pathname === "/cerez-politikasi" ||
     pathname.startsWith("/auth/") ||
@@ -33,6 +39,7 @@ export default function App({ Component, pageProps }: AppProps) {
     const checkAccess = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session && !isPublicPath(router.pathname)) {
+        if (active) setChecked(false);
         router.replace("/welcome");
         return;
       }
@@ -43,6 +50,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session && !isPublicPath(router.pathname)) {
+        setChecked(false);
         router.replace("/welcome");
       }
     });
@@ -61,12 +69,14 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <ThemeProvider>
       <LanguageProvider>
-        <div className="flex flex-col min-h-screen">
-          <Component {...pageProps} />
-          <Footer />
-        </div>
-        <Toaster />
-        <WhatsAppFloating />
+        <AuthAccessProvider>
+          <div className="flex flex-col min-h-screen">
+            <Component {...pageProps} />
+            <Footer />
+          </div>
+          <Toaster />
+          <WhatsAppFloating />
+        </AuthAccessProvider>
       </LanguageProvider>
     </ThemeProvider>
   );

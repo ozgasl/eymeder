@@ -52,12 +52,12 @@ oku. Her oturum sonunda kendi bölümünü buraya ekle (üstte en yeni).
   artık hiçbir yerde okumuyor/yazmıyor — iki ayrı "mezuniyet yılı" alanının
   senkron kalmaması yüzünden üye listesi/profil arasında tutarsızlık
   yaşanmıştı (bkz. aşağıdaki ders), o yüzden tek alana indirildi.
-- **Kayıt/kod doğrulama ve şifre sıfırlama arası bekleyen veri `localStorage`'da**
-  (`pendingSignup`, `pendingReset` — `src/pages/auth/signup.tsx`,
-  `verify-code.tsx`, `forgot-password.tsx`, `reset-password.tsx`).
-  `sessionStorage` DEĞİL, çünkü sekmeye özel: mobilde e-posta uygulamasına
-  geçip tarayıcıya dönen kullanıcı (özellikle yeni sekme/pencere bağlamı
-  oluşursa) verisini kaybediyordu.
+- **Kayıt akışı parolayı tarayıcı depolamasına yazmaz (2026-12-11)**: `src/pages/auth/signup.tsx`
+  2 adımlı (form → doğrulama kodu) tek sayfa akışıdır; parola yalnızca bellek içi React
+  state'inde tutulur, `localStorage`/`sessionStorage`'a asla yazılmaz (`verify-code.tsx`
+  eski yer imleri için korunmuştur). Şifre sıfırlamada (`forgot-password.tsx` → `reset-password.tsx`)
+  yalnızca e-posta adresi (`pendingReset`) `localStorage`'da tutulur (mobilde e-posta uygulamasına
+  geçişte sekme bağlamı değişse de korunması için).
 - **Sosyal medya alanları DB'de tam URL, UI'da kullanıcı adı**:
   `profiles.linkedin_url/twitter_url/instagram_url/facebook_url` ve
   `brands.instagram_url/twitter_url` kolonları tam URL saklıyor (şema
@@ -766,6 +766,25 @@ olurdu (her üyenin adı herkese açılırdı); filtreyle birlikte anon bugünk�
 davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
+
+### 2026-12-11 — Canlı DB migration + Faz 2: KVKK, parolasız kayıt, Siparişlerim, Hikayeler moderasyonu, Dizin & AuthAccessContext
+
+- **Canlı Supabase (`hphimagmntysakwhwdss`):**
+  - PR #72 merge sonrası canlı `pg_policies` denetlendi; yalnızca prod'da kalan mükerrer `connections.users_can_create_connection_requests` politikası tespit edilip `20261213100000_audit_security_and_integrity_fixes.sql` içine `DROP POLICY IF EXISTS` olarak eklendi.
+  - Migration canlı veritabanına uygulandı ve gerçek rollerle (`SET LOCAL ROLE anon/authenticated`, `BEGIN ... ROLLBACK`) 5 güvenlik kuralı doğrulandı (`ALL_5_ROLE_TESTS_PASSED`).
+- **KVKK & Kayıt güvenliği:**
+  - `src/lib/signupValidation.ts` (`KVKK_POLICY_VERSION = "2026-08-30"`) + `src/pages/api/auth/verify-code.ts`: kayıt tamamlanırken `profiles.kvkk_accepted_at` ve `kvkk_policy_version` kaydediliyor.
+  - `src/pages/auth/signup.tsx`: 2 adımlı tek sayfa akışı (`form` → `verify`); düz metin parola artık `localStorage`/`sessionStorage`'a hiç yazılmıyor.
+  - `src/pages/cerez-politikasi.tsx`: tarih ve çerez/depolama tablosu güncel uygulamaya göre düzenlendi, kaldırılan `softgen.ai` maddesi silindi.
+- **Profil & Admin UX:**
+  - `src/components/MyOrdersCard.tsx` + `src/pages/profile.tsx` + `src/pages/store/checkout.tsx`: üyeler `#siparislerim` bölümünden sipariş durumunu, kalemlerini görüp `pending` siparişleri iptal edebiliyor.
+  - `src/services/adminContentService.ts`, `src/components/admin/AdminContentTab.tsx`, `src/pages/admin.tsx`: Admin paneline "Hikayeler" (`testimonials`) moderasyon sekmesi eklendi (onayla / yayından kaldır / sil).
+- **Ölçeklenebilirlik, Performans & Mobil UX:**
+  - `src/services/profileService.ts`: `getAllProfiles()` 500'lü `.range()` sayfalamasına ve 200'lü `.in("profile_id")` üniversite gruplamasına geçirildi (1000 satır sınırı ve 414 URI Too Long çözüldü); `profileService.ts` ve `messageService.ts` PII `console.log` çıktıları temizlendi.
+  - `src/pages/directory.tsx`: kart başına `<Dialog>` yerine tek paylaşımlı modal, `useMemo` filtreleme ve 24'erli "Daha Fazla Göster" sayfalaması eklendi; `"at"` → `"·"`.
+  - `src/contexts/AuthAccessContext.tsx`: oturum, `membership_tier`, `role`, `avatarUrl` ve `hasCommittees` uygulama genelinde tek sağlayıcıya alındı (`_app.tsx`, `useAccessControl.ts`, `Navigation.tsx`). `Navigation.tsx` geçersiz `<NavigationMenuItem>` kaldırıldı ve bildirim kanalı `removeChannel` ile kapatılıyor. `_app.tsx` `/news/create` ve `/events/create`'i public yollar dışına aldı, `/404` ve `/fonzip-signup`'ı ekledi.
+  - `src/pages/messages.tsx`: mobilde sohbet listesi / aktif sohbet geçişi ("Sohbetlere dön") ve yeni mesajda otomatik aşağı kaydırma eklendi.
+- **Veritabanı değişikliği yok:** Faz 2 için ek migration gerekmez (tüm şema Faz 1 migration'ı ile canlıda).
 
 ### 2026-12-11 — Kapsamlı denetim: güvenlik sıkılaştırması, kritik hata düzeltmeleri ve CI
 

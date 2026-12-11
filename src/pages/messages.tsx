@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
@@ -13,7 +13,7 @@ import { profileService } from "@/services/profileService";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { AccessRestricted } from "@/components/AccessRestricted";
-import { Loader2, Send, MessageSquare } from "lucide-react";
+import { ArrowLeft, Loader2, Send, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function MessagesPage() {
@@ -26,6 +26,7 @@ export default function MessagesPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!accessLoading && isDernekUyesi) {
@@ -106,10 +107,21 @@ export default function MessagesPage() {
     };
   }, [selectedPartnerId, user]);
 
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, selectedPartnerId]);
+
   const loadConversations = async () => {
     const { data } = await messageService.getConversations();
     setConversations(data || []);
     setConversationsLoading(false);
+  };
+
+  const handleBackToList = () => {
+    setSelectedPartnerId(null);
+    if (router.query.to) {
+      router.replace("/messages", undefined, { shallow: true });
+    }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -177,9 +189,9 @@ export default function MessagesPage() {
         <main className="container py-8">
           <h1 className="text-3xl font-heading font-bold mb-6">Mesajlar</h1>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-16rem)]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-16rem)] min-h-[420px]">
             {/* Conversations List */}
-            <Card className="md:col-span-1">
+            <Card className={`md:col-span-1 ${selectedPartnerId ? "hidden md:block" : "block"}`}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <MessageSquare className="h-5 w-5" />
@@ -187,7 +199,7 @@ export default function MessagesPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <ScrollArea className="h-[calc(100vh-20rem)]">
+                <ScrollArea className="h-[calc(100vh-20rem)] min-h-[340px]">
                   {conversations.length === 0 ? (
                     <div className="p-6 text-center text-muted-foreground">
                       Henüz mesajınız yok
@@ -197,6 +209,7 @@ export default function MessagesPage() {
                       {conversations.map((conv) => (
                         <button
                           key={conv.partnerId}
+                          type="button"
                           onClick={() => setSelectedPartnerId(conv.partnerId)}
                           className={`w-full p-4 hover:bg-muted/50 transition-colors text-left ${
                             selectedPartnerId === conv.partnerId ? "bg-muted" : ""
@@ -235,19 +248,29 @@ export default function MessagesPage() {
             </Card>
 
             {/* Active Conversation */}
-            <Card className="md:col-span-2 flex flex-col">
+            <Card className={`md:col-span-2 flex-col ${selectedPartnerId ? "flex" : "hidden md:flex"}`}>
               {selectedConversation ? (
                 <>
                   <CardHeader className="border-b">
                     <div className="flex items-center gap-3">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="md:hidden flex-shrink-0"
+                        onClick={handleBackToList}
+                        aria-label="Sohbetlere dön"
+                      >
+                        <ArrowLeft className="h-5 w-5" />
+                      </Button>
                       <Avatar className="h-12 w-12">
                         <AvatarImage src={selectedConversation.partnerAvatar || undefined} alt={selectedConversation.partnerName} />
                         <AvatarFallback className="bg-primary text-primary-foreground">
                           {selectedConversation.partnerName.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
-                      <div>
-                        <CardTitle>{selectedConversation.partnerName}</CardTitle>
+                      <div className="min-w-0">
+                        <CardTitle className="truncate">{selectedConversation.partnerName}</CardTitle>
                       </div>
                     </div>
                   </CardHeader>
@@ -262,13 +285,13 @@ export default function MessagesPage() {
                             className={`flex ${isSent ? "justify-end" : "justify-start"}`}
                           >
                             <div
-                              className={`max-w-[70%] rounded-lg px-4 py-2 ${
+                              className={`max-w-[75%] rounded-lg px-4 py-2 break-words ${
                                 isSent
                                   ? "bg-primary text-primary-foreground"
                                   : "bg-muted"
                               }`}
                             >
-                              <p className="text-sm">{msg.content}</p>
+                              <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                               <p className={`text-xs mt-1 ${isSent ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
                                 {new Date(msg.created_at).toLocaleTimeString("tr-TR", {
                                   hour: "2-digit",
@@ -279,6 +302,7 @@ export default function MessagesPage() {
                           </div>
                         );
                       })}
+                      <div ref={messagesEndRef} />
                     </div>
                   </ScrollArea>
 

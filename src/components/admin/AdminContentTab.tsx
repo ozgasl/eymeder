@@ -70,6 +70,21 @@ const TEXT: Record<AdminContentKind, KindText> = {
     empty: "Henüz haber yok.",
     deleteConfirm: (t) => `"${t}" haberi silinsin mi? Bu işlem geri alınamaz.`,
   },
+  testimonials: {
+    title: "Başarı Hikayeleri",
+    description: "Onaylanan hikayeler 'Bir Mezun Bir Hikaye' sayfasında yayınlanır. Onay bekleyenler yalnızca yazarına ve yöneticilere görünür.",
+    newLabel: "Hikayeler Sayfası",
+    newHref: "/testimonials",
+    viewHref: () => "/testimonials",
+    dateHead: "Gönderilme",
+    ownerHead: "Mezun",
+    visibleBadge: "Yayında",
+    hiddenBadge: "Onay bekliyor",
+    showAction: "Onayla",
+    hideAction: "Yayından kaldır",
+    empty: "Henüz mezun hikayesi yok.",
+    deleteConfirm: (t) => `"${t}" hikayesi silinsin mi? Bu işlem geri alınamaz.`,
+  },
 };
 
 const NO_PERMISSION =
