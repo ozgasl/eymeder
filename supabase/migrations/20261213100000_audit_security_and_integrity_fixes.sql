@@ -298,6 +298,7 @@ CREATE POLICY "auth_like_group_posts" ON public.group_post_likes
 -- ---------------------------------------------------------------------------
 -- Drop duplicate legacy policies on connections and require pending status on insert.
 DROP POLICY IF EXISTS "Users can create connection requests" ON public.connections;
+DROP POLICY IF EXISTS "users_can_create_connection_requests" ON public.connections;
 DROP POLICY IF EXISTS "Users can send connection requests" ON public.connections;
 CREATE POLICY "Users can send connection requests" ON public.connections
   FOR INSERT TO authenticated

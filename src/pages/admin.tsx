@@ -53,6 +53,7 @@ import {
   Instagram,
   Twitter,
   MapPin,
+  Star,
   Search,
   ArrowUp,
   ArrowDown,
@@ -580,7 +581,7 @@ export default function AdminPage() {
 
             {/* SEKMELER */}
             <Tabs defaultValue="users" className="space-y-6">
-              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-9">
+              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5">
                 <TabsTrigger value="users" className="flex items-center gap-2">
                   <Users className="h-4 w-4" />
                   Kullanıcılar
@@ -596,6 +597,10 @@ export default function AdminPage() {
                 <TabsTrigger value="news" className="flex items-center gap-2">
                   <Newspaper className="h-4 w-4" />
                   Haberler
+                </TabsTrigger>
+                <TabsTrigger value="testimonials" className="flex items-center gap-2">
+                  <Star className="h-4 w-4" />
+                  Hikayeler
                 </TabsTrigger>
                 <TabsTrigger value="brands" className="flex items-center gap-2">
                   <Tag className="h-4 w-4" />
@@ -624,7 +629,7 @@ export default function AdminPage() {
                 <CommitteesAdminTab />
               </TabsContent>
 
-              {/* SEKME 2-4: ETKİNLİKLER, İŞ İLANLARI, HABERLER */}
+              {/* SEKME 2-5: ETKİNLİKLER, İŞ İLANLARI, HABERLER, HİKAYELER */}
               <TabsContent value="events" className="mt-6">
                 <AdminContentTab kind="events" />
               </TabsContent>
@@ -633,6 +638,9 @@ export default function AdminPage() {
               </TabsContent>
               <TabsContent value="news" className="mt-6">
                 <AdminContentTab kind="news" />
+              </TabsContent>
+              <TabsContent value="testimonials" className="mt-6">
+                <AdminContentTab kind="testimonials" />
               </TabsContent>
 
               {/* SEKME 1: KULLANICILAR */}

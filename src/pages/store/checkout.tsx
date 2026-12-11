@@ -187,8 +187,8 @@ export default function CheckoutPage() {
                     <Button variant="outline" onClick={() => router.push("/store")} className="flex-1">
                       Alışverişe Devam
                     </Button>
-                    <Button onClick={() => router.push("/profile")} className="flex-1">
-                      Profilime Git
+                    <Button onClick={() => router.push("/profile#siparislerim")} className="flex-1">
+                      Siparişlerime Git
                     </Button>
                   </div>
                 </CardContent>

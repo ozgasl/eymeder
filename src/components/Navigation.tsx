@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -19,14 +18,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
-import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -34,10 +25,9 @@ import {
 } from "@/components/ui/accordion";
 import { authService } from "@/services/authService";
 import { notificationService } from "@/services/notificationService";
-import { committeeService } from "@/services/committeeService";
-import { hasCommitteeModuleAccess } from "@/lib/committees/permissions";
+import { useAuthAccess } from "@/contexts/AuthAccessContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Bell, LogOut, User, Menu, X, ChevronDown, Instagram, Twitter, Linkedin, MessageCircle, Globe } from "lucide-react";
+import { Bell, LogOut, User, Menu, X, ChevronDown } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { tr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -152,59 +142,30 @@ function NavDropdownGroup({
 
 export function Navigation() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const { user, isDernekUyesi, isStaff, avatarUrl, hasCommittees } = useAuthAccess();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isDernekUyesi, setIsDernekUyesi] = useState(false);
-  const [isStaff, setIsStaff] = useState(false);
-  const [hasCommittees, setHasCommittees] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    loadUser();
-  }, []);
 
   useEffect(() => {
     if (!user) {
-      setIsDernekUyesi(false);
-      setIsStaff(false);
-      setHasCommittees(false);
-      setAvatarUrl(null);
+      setNotifications([]);
+      setUnreadCount(0);
       return;
     }
-    loadAccess(user.id);
-  }, [user]);
 
-  const loadAccess = async (userId: string) => {
-    const [{ data: profile }, { data: roleRow }, committeeAccess] = await Promise.all([
-      supabase.from("profiles").select("membership_tier, avatar_url").eq("id", userId).maybeSingle(),
-      supabase.from("roles").select("role").eq("user_id", userId).maybeSingle(),
-      committeeService.getMyAccess(),
-    ]);
-    // Komite modülü yalnızca komite üyeleri, YK/DK kadrosu ve adminler için.
-    setHasCommittees(hasCommitteeModuleAccess(committeeAccess));
-    setIsDernekUyesi((profile as any)?.membership_tier === "dernek_uyesi");
-    setAvatarUrl((profile as any)?.avatar_url ?? null);
-    const role = (roleRow as any)?.role;
-    setIsStaff(role === "admin" || role === "moderator");
-  };
+    loadNotifications();
+    loadUnreadCount();
 
-  useEffect(() => {
-    if (user) {
-      loadNotifications();
-      loadUnreadCount();
-      
-      const channel = notificationService.subscribeToNotifications(user.id, (payload) => {
-        setNotifications((prev) => [payload.new, ...prev]);
-        setUnreadCount((prev) => prev + 1);
-      });
+    const channel = notificationService.subscribeToNotifications(user.id, (payload) => {
+      setNotifications((prev) => [payload.new, ...prev]);
+      setUnreadCount((prev) => prev + 1);
+    });
 
-      return () => {
-        channel.unsubscribe();
-      };
-    }
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user]);
 
   useEffect(() => {
@@ -217,11 +178,6 @@ export function Navigation() {
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, []);
-
-  const loadUser = async () => {
-    const currentUser = await authService.getCurrentUser();
-    setUser(currentUser);
-  };
 
   const loadNotifications = async () => {
     const { data } = await notificationService.getMyNotifications();
@@ -280,19 +236,17 @@ export function Navigation() {
             Ana Sayfa
           </Link>
 
-          <NavigationMenuItem>
-            <Link
-              href="/events"
-              className={cn(
-                "group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-                "text-base",
-                router.pathname === "/events" && "bg-accent text-accent-foreground"
-              )}
-              aria-current={router.pathname === "/events" ? "page" : undefined}
-            >
-              Etkinlikler
-            </Link>
-          </NavigationMenuItem>
+          <Link
+            href="/events"
+            className={cn(
+              "text-sm font-medium hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-sm px-2 py-1",
+              router.pathname === "/events" && "text-primary font-semibold"
+            )}
+            aria-current={router.pathname === "/events" ? "page" : undefined}
+            role="menuitem"
+          >
+            Etkinlikler
+          </Link>
 
           {isDernekUyesi && (
             <Link href="/directory" className="text-sm font-medium hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-sm px-2 py-1" role="menuitem">

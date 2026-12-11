@@ -33,7 +33,6 @@ export const messageService = {
         .select()
         .single();
 
-      console.log("Send message:", { data, error });
       return { data, error };
     } catch (error: any) {
       console.error("Send message error:", error);
@@ -56,7 +55,6 @@ export const messageService = {
         .or(`and(sender_id.eq.${user.id},receiver_id.eq.${partnerId}),and(sender_id.eq.${partnerId},receiver_id.eq.${user.id})`)
         .order("created_at", { ascending: true });
 
-      console.log("Get conversation:", { partnerId, data, error });
       return { data: data || [], error };
     } catch (error: any) {
       console.error("Get conversation error:", error);
@@ -137,7 +135,6 @@ export const messageService = {
         .eq("receiver_id", user.id)
         .eq("read", false);
 
-      console.log("Mark as read:", { partnerId, error });
       return { error };
     } catch (error: any) {
       console.error("Mark as read error:", error);
@@ -190,7 +187,6 @@ export const messageService = {
         .select()
         .single();
 
-      console.log("Send connection request:", { data, error });
       return { data, error };
     } catch (error: any) {
       console.error("Send connection request error:", error);
@@ -206,7 +202,6 @@ export const messageService = {
         .update({ status: "accepted" })
         .eq("id", connectionId);
 
-      console.log("Accept connection:", { connectionId, error });
       return { error };
     } catch (error: any) {
       console.error("Accept connection error:", error);
@@ -222,7 +217,6 @@ export const messageService = {
         .update({ status: "rejected" })
         .eq("id", connectionId);
 
-      console.log("Reject connection:", { connectionId, error });
       return { error };
     } catch (error: any) {
       console.error("Reject connection error:", error);
