@@ -767,6 +767,16 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-11 — Faz 4.1 canlı DB uygulaması + Faz 4.2: Yeni üye karşılama sihirbazı ve profil doluluk kartı
+
+- **Canlı Supabase (`hphimagmntysakwhwdss`):** PR #75 merge sonrası `20261214100000_event_qr_checkin.sql` canlıya uygulandı; `event_attendees` politikaları (`authenticated_read_attendees`), yeni kolonlar (`checked_in_at`, `checked_in_by`) ve anonim erişim engeli canlı rol testiyle doğrulandı (`LIVE_QR_MIGRATION_VERIFIED`).
+- **Faz 4.2 — Karşılama Sihirbazı (`src/lib/onboarding.ts`, `OnboardingWizardDialog.tsx`, `ProfileCompletenessCard.tsx`, `index.tsx`, `profile.tsx`):**
+  - **DB migration yok.** Kapatma/tamamlama durumu kullanıcı bazlı `localStorage` anahtarında (`eymeder:onboarding:v1:<user_id>`) tutulur.
+  - Sihirbaz yalnızca daha önce kapatılmamış **ve** `profileCompleteness(profile) < 85` olan profillerde ana sayfada otomatik açılır (dolu profilli mevcut üyeleri rahatsız etmez).
+  - 3 adım: (1) Fotoğraf yükleme + ülke/şehir + meslek grubu/meslek/şirket, (2) Üniversite/bölüm (mevcut ek üniversiteleri ezmeden ilk kaydı günceller) + mentor olma ve uzmanlık etiketleri, (3) Canlı doluluk özeti ve hızlı keşif bağlantıları (`/directory`, `/events`, üyelik kademesine göre `/brands` veya `/fonzip-signup`).
+  - `/profile` sayfasına canlı doluluk yüzdesi, eksik alan rozetleri ve **"Adım Adım Tamamla"** düğmesi içeren `ProfileCompletenessCard` eklendi.
+  - `PopoverContent` (`portal?: boolean`) ve `Combobox` / `UniversityCombobox` (`disablePortal?: boolean`) genişletildi; modal `Dialog` içinde açılan arama listelerinin kaydırma kilidi önlendi.
+
 ### 2026-12-11 — Faz 4.1: Etkinlik QR check-in ve `event_attendees` gizlilik sıkılaştırması
 
 - **Migration (`supabase/migrations/20261214100000_event_qr_checkin.sql`):**
