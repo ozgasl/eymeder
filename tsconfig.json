@@ -11,7 +11,7 @@
     "noEmit": true,
     "esModuleInterop": true,
     "noUnusedLocals": false,
-    "strictNullChecks": false,
+    "strictNullChecks": true,
     "noImplicitAny": false,
     "noUnusedParameters": false,
     "module": "esnext",

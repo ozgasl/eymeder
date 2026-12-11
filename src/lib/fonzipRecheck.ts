@@ -11,7 +11,7 @@ export interface RecheckProfile {
   graduation_year: number | null;
   school_number: string | null;
   phone: string | null;
-  email: string;
+  email: string | null;
 }
 
 export interface MembershipUpdate {
@@ -37,7 +37,7 @@ export async function recheckFonzipMembership(profile: RecheckProfile): Promise<
       graduationYear: profile.graduation_year,
       schoolNumber: profile.school_number,
       phone: profile.phone || "",
-      email: profile.email,
+      email: profile.email || "",
     }),
     8000,
     { isMember: false, membershipFound: null, tags: [] }
