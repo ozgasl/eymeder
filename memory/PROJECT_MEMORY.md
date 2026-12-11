@@ -767,6 +767,17 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-11 — Faz 4.1: Etkinlik QR check-in ve `event_attendees` gizlilik sıkılaştırması
+
+- **Migration (`supabase/migrations/20261214100000_event_qr_checkin.sql`):**
+  - `event_attendees` üzerindeki `public_read_attendees` (`TO public`) politikası kaldırılıp `authenticated_read_attendees` (`TO authenticated`) ile değiştirildi; giriş yapmamış (`anon`) ziyaretçiler katılımcı listesini okuyamaz, onaylı etkinlik detayını okumaya devam eder.
+  - `event_attendees` tablosuna `checked_in_at timestamptz` ve `checked_in_by uuid` eklendi; `trg_protect_event_attendee_checkin` trigger'ı üyelerin RSVP `upsert` üzerinden kendi kendine sahte check-in yapmasını veya yapılmış check-in'i kazara sıfırlamasını engeller.
+  - `can_manage_event_checkin(p_user_id, p_event_id)` ve `check_in_event_attendee(p_event_id, p_qr_token, p_attendee_user_id, p_undo)` RPC'leri eklendi (yetki: `is_staff`, etkinlik organizatörü veya bağlı komite etkinliğinin `is_committee_chair` başkanı). Hem etkinliğe özel bilet (`EYM-EVT:<event_id>:<member_qr>`) hem de genel üyelik QR kodu (`EYMDER-XXXXXXXX`) kabul edilir; yanlış etkinlik bileti `wrong_event` döner, kayıtsız gelen üye kapıda otomatik `attending` olarak eklenir (`walk_in: true`). Canlı DB üzerinde `BEGIN ... ROLLBACK` ile 6 rol testi doğrulandı (`ALL_6_QR_ROLE_TESTS_PASSED`).
+- **Ön yüz & Servis (`src/lib/eventCheckIn.ts`, `EventTicketDialog.tsx`, `EventCheckInPanel.tsx`, `events/[id].tsx`, `eventService.ts`):**
+  - "Katılacağım" diyen üyeye yüksek kontrastlı **QR Biletimi Göster** diyaloğu.
+  - Organizatör/komite başkanı/staff için **Kapı Giriş Kontrolü** paneli: kamera ile QR okutma (yerleşik `BarcodeDetector` + iOS/eski tarayıcılar için dinamik `jsqr` fallback), manuel kod girişi, katılımcı arama ve tek tıkla Giriş İşaretle / Geri Al, canlı giriş oranı çubuğu.
+  - Katılımcı CSV dışa aktarımına `Giriş Durumu` ve `Giriş Saati` sütunları eklendi; `getEventById` migration öncesi deploy penceresi için `checked_in_at` fallback içerir.
+
 ### 2026-12-11 — Faz 3: EYB İK başvuru yönetimi, etkinlik arşivi/CSV, mentorluk & marka filtreleri, KVKK veri indirme, admin KPI, ödeme tutarı doğrulaması
 
 - **DB migration yok.** Tüm değişiklikler mevcut RLS politikalarıyla çalışır (Faz 1 migration'ı `job_applications` için ilan sahibi/staff UPDATE politikasını ve başvuranın status değiştirmesini engelleyen trigger'ı zaten ekledi).

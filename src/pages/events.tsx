@@ -291,10 +291,12 @@ export default function EventsPage() {
                                     {event.location}
                                   </span>
                                 )}
-                                <span className="flex items-center gap-1">
-                                  <Users className="h-3 w-3" />
-                                  {event.event_attendees?.[0]?.count || 0} katılımcı
-                                </span>
+                                {user && (
+                                  <span className="flex items-center gap-1">
+                                    <Users className="h-3 w-3" />
+                                    {event.event_attendees?.[0]?.count || 0} katılımcı
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -423,12 +425,16 @@ export default function EventsPage() {
                       )}
 
                       <div className="flex items-center justify-between pt-2">
-                        <div className="flex items-center gap-2 text-sm">
-                          <Users className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-muted-foreground">
-                            {event.event_attendees?.[0]?.count || 0} katılımcı
-                          </span>
-                        </div>
+                        {user ? (
+                          <div className="flex items-center gap-2 text-sm">
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-muted-foreground">
+                              {event.event_attendees?.[0]?.count || 0} katılımcı
+                            </span>
+                          </div>
+                        ) : (
+                          <span />
+                        )}
                         
                         {event.capacity && (
                           <Badge variant="outline">
