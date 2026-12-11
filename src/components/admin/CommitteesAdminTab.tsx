@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DatePickerField } from "@/components/DatePickerField";
 import Link from "next/link";
 import { Crown, ExternalLink, Loader2, Pencil, Trash2, UserMinus } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -196,11 +197,11 @@ export function CommitteesAdminTab() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="period-start">Başlangıç</Label>
-            <Input id="period-start" type="date" value={periodForm.starts_on} onChange={(e) => setPeriodForm({ ...periodForm, starts_on: e.target.value })} />
+            <DatePickerField id="period-start" value={periodForm.starts_on} onChange={(v) => setPeriodForm({ ...periodForm, starts_on: v })} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="period-end">Bitiş</Label>
-            <Input id="period-end" type="date" value={periodForm.ends_on} onChange={(e) => setPeriodForm({ ...periodForm, ends_on: e.target.value })} />
+            <DatePickerField id="period-end" value={periodForm.ends_on} onChange={(v) => setPeriodForm({ ...periodForm, ends_on: v })} />
           </div>
           <Button disabled={busy} onClick={() => run(() => committeeService.updatePeriod(periodForm), "Dönem güncellendi")}>
             Kaydet

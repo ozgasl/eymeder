@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DatePickerField } from "@/components/DatePickerField";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -139,11 +140,11 @@ export function ProjectDialog({ open, onOpenChange, project, members, onSave, on
             </div>
             <div className="space-y-2">
               <Label htmlFor="project-starts">Başlangıç</Label>
-              <Input id="project-starts" type="date" value={form.startsOn ?? ""} onChange={(e) => set("startsOn", e.target.value || null)} />
+              <DatePickerField id="project-starts" clearable value={form.startsOn} onChange={(v) => set("startsOn", v || null)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="project-ends">Bitiş</Label>
-              <Input id="project-ends" type="date" value={form.endsOn ?? ""} onChange={(e) => set("endsOn", e.target.value || null)} />
+              <DatePickerField id="project-ends" clearable value={form.endsOn} onChange={(v) => set("endsOn", v || null)} />
             </div>
           </div>
 
