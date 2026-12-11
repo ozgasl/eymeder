@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import Link from "next/link";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
@@ -123,12 +122,10 @@ export default function StorePage() {
 
   return (
     <>
-      <Head>
-        <SEO 
-          title="Mezun Store - Eyüboğlu Mezunlar Derneği" 
-          description="Mezunlara özel ürünler ve hediyelik eşyalar"
-        />
-      </Head>
+      <SEO 
+        title="Mezun Store - Eyüboğlu Mezunlar Derneği" 
+        description="Mezunlara özel ürünler ve hediyelik eşyalar"
+      />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8" role="main">

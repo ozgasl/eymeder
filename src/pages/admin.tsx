@@ -28,6 +28,7 @@ import { AdminContentTab } from "@/components/admin/AdminContentTab";
 import { CommitteesAdminTab } from "@/components/admin/CommitteesAdminTab";
 import { supabase } from "@/integrations/supabase/client";
 import { buildSocialUrl, getSocialHandle } from "@/lib/socialLinks";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import { 
   Users, 
   Calendar, 
@@ -167,7 +168,8 @@ export default function AdminPage() {
 
   useEffect(() => {
     checkAdminAccess();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const checkAdminAccess = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -180,9 +182,9 @@ export default function AdminPage() {
       .from("roles")
       .select("*")
       .eq("user_id", session.user.id)
-      .single();
+      .maybeSingle();
 
-    if (roleError && roleError.code !== "PGRST116") {
+    if (roleError) {
       console.error("Rol kontrolü başarısız:", roleError);
       toast({ title: "Hata", description: "Rol bilgisi alınamadı, lütfen daha sonra tekrar deneyin.", variant: "destructive" });
       router.push("/");
@@ -199,10 +201,7 @@ export default function AdminPage() {
   };
 
   const loadData = async () => {
-    await loadUsers();
-    await loadBrands();
-    await loadProducts();
-    await loadOrders();
+    await Promise.all([loadUsers(), loadBrands(), loadProducts(), loadOrders()]);
     setLoading(false);
   };
 
@@ -227,7 +226,6 @@ export default function AdminPage() {
 
       setUsers(usersWithRoles);
     }
-    setLoading(false);
   };
 
   const loadBrands = async () => {
@@ -810,8 +808,13 @@ export default function AdminPage() {
                               </div>
                             </TableCell>
                             <TableCell>
+                              <Badge variant={u.role === "admin" ? "default" : u.role === "moderator" ? "secondary" : "outline"}>
+                                {u.role === "admin" ? "Admin" : u.role === "moderator" ? "Moderatör" : "Kullanıcı"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
                               <Select
-                                defaultValue={u.role || "member"}
+                                value={u.role || "member"}
                                 onValueChange={(val) => handleRoleUpdate(u.id, val)}
                               >
                                 <SelectTrigger className="w-[150px]">
@@ -998,13 +1001,13 @@ export default function AdminPage() {
                                     {brand.description && <p className="text-sm text-muted-foreground mb-2">{brand.description}</p>}
                                     <p className="text-sm font-medium text-green-600">{brand.discount_info}</p>
                                     <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-muted-foreground">
-                                      {brand.instagram_url && (
-                                        <a href={brand.instagram_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:underline">
+                                      {safeHttpUrl(brand.instagram_url) && (
+                                        <a href={safeHttpUrl(brand.instagram_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
                                           <Instagram className="h-3.5 w-3.5" /> @{getSocialHandle(brand.instagram_url)}
                                         </a>
                                       )}
-                                      {brand.twitter_url && (
-                                        <a href={brand.twitter_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:underline">
+                                      {safeHttpUrl(brand.twitter_url) && (
+                                        <a href={safeHttpUrl(brand.twitter_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline">
                                           <Twitter className="h-3.5 w-3.5" /> @{getSocialHandle(brand.twitter_url)}
                                         </a>
                                       )}
@@ -1278,13 +1281,13 @@ export default function AdminPage() {
                         {orders.map((order) => (
                           <TableRow key={order.id}>
                             <TableCell className="font-mono text-sm">
-                              {order.id.slice(0, 8)}
+                              {order.order_number || order.id.slice(0, 8)}
                             </TableCell>
                             <TableCell>
                               {order.profiles?.full_name || order.profiles?.email}
                             </TableCell>
                             <TableCell className="font-medium">
-                              {order.total_amount.toLocaleString("tr-TR")} ₺
+                              {Number(order.total_amount).toLocaleString("tr-TR")} ₺
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
@@ -1293,15 +1296,16 @@ export default function AdminPage() {
                             </TableCell>
                             <TableCell>
                               <Select
-                                defaultValue={order.status}
+                                value={order.status}
                                 onValueChange={(val) => handleUpdateOrderStatus(order.id, val)}
                               >
-                                <SelectTrigger className="w-[140px]">
+                                <SelectTrigger className="w-[165px]">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="pending">Bekliyor</SelectItem>
-                                  <SelectItem value="paid">Ödendi</SelectItem>
+                                  <SelectItem value="confirmed">Onaylandı (Ödendi)</SelectItem>
+                                  <SelectItem value="processing">Hazırlanıyor</SelectItem>
                                   <SelectItem value="shipped">Kargoda</SelectItem>
                                   <SelectItem value="delivered">Teslim Edildi</SelectItem>
                                   <SelectItem value="cancelled">İptal</SelectItem>
@@ -1320,10 +1324,39 @@ export default function AdminPage() {
                                   <DialogHeader>
                                     <DialogTitle>Sipariş Detayları</DialogTitle>
                                     <DialogDescription>
-                                      Sipariş No: {order.id}
+                                      Sipariş No: {order.order_number || order.id}
                                     </DialogDescription>
                                   </DialogHeader>
                                   <div className="space-y-4">
+                                    <div>
+                                      <h4 className="font-semibold mb-2">Sipariş Kalemleri</h4>
+                                      {Array.isArray(order.order_items) && order.order_items.length > 0 ? (
+                                        <div className="border rounded-md divide-y">
+                                          {order.order_items.map((item: any) => (
+                                            <div key={item.id} className="p-3 flex items-center justify-between gap-4 text-sm">
+                                              <div>
+                                                <p className="font-medium">{item.products?.name || "Ürün"}</p>
+                                                <p className="text-xs text-muted-foreground">
+                                                  {[
+                                                    item.size ? `Beden: ${item.size}` : null,
+                                                    item.graduation_year ? `Dönem: ${item.graduation_year}` : null,
+                                                    `Adet: ${item.quantity}`,
+                                                  ].filter(Boolean).join(" · ")}
+                                                </p>
+                                              </div>
+                                              <p className="font-medium whitespace-nowrap">
+                                                {Number(item.total_price).toLocaleString("tr-TR")} ₺
+                                              </p>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <p className="text-sm text-muted-foreground">Sipariş kalemi bulunamadı.</p>
+                                      )}
+                                      <p className="text-sm font-semibold mt-2 text-right">
+                                        Toplam: {Number(order.total_amount).toLocaleString("tr-TR")} ₺
+                                      </p>
+                                    </div>
                                     <div>
                                       <h4 className="font-semibold mb-2">Müşteri Bilgileri</h4>
                                       <p className="text-sm">
@@ -1335,6 +1368,22 @@ export default function AdminPage() {
                                       <p className="text-sm">
                                         <strong>Telefon:</strong> {order.shipping_phone}
                                       </p>
+                                      <p className="text-sm">
+                                        <strong>Ödeme Durumu:</strong> {order.payment_status}
+                                      </p>
+                                      {safeHttpUrl(order.payment_proof_url) && (
+                                        <p className="text-sm">
+                                          <strong>Dekont:</strong>{" "}
+                                          <a
+                                            href={safeHttpUrl(order.payment_proof_url)!}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-primary underline"
+                                          >
+                                            Dekontu Görüntüle
+                                          </a>
+                                        </p>
+                                      )}
                                     </div>
                                     <div>
                                       <h4 className="font-semibold mb-2">Teslimat Adresi</h4>

@@ -79,15 +79,7 @@ export default function EventsPage() {
 
         <main className="container py-8">
           <div className="max-w-7xl mx-auto">
-            {/* Header */}
-            <div className="mb-8">
-              <h1 className="text-4xl font-bold mb-2">Etkinlikler</h1>
-              <p className="text-muted-foreground">
-                Mezunlar için düzenlenen etkinliklere göz atın
-              </p>
-            </div>
-
-            {/* Create Event Button + View Toggle */}
+            {/* Header + Create Event Button + View Toggle */}
             <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h1 className="text-3xl font-heading font-bold">Etkinlikler</h1>
@@ -280,7 +272,7 @@ export default function EventsPage() {
                                       date: new Date(event.event_date).toISOString().split("T")[0],
                                       time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
                                     });
-                                    window.open(url, "_blank");
+                                    window.open(url, "_blank", "noopener,noreferrer");
                                   }}
                                 >
                                   <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
@@ -314,7 +306,7 @@ export default function EventsPage() {
                                       date: new Date(event.event_date).toISOString().split("T")[0],
                                       time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
                                     });
-                                    window.open(url, "_blank");
+                                    window.open(url, "_blank", "noopener,noreferrer");
                                   }}
                                 >
                                   <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
@@ -419,7 +411,7 @@ export default function EventsPage() {
                                   date: new Date(event.event_date).toISOString().split("T")[0],
                                   time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
                                 });
-                                window.open(url, "_blank");
+                                window.open(url, "_blank", "noopener,noreferrer");
                               }}
                             >
                               Google Calendar
@@ -447,7 +439,7 @@ export default function EventsPage() {
                                   date: new Date(event.event_date).toISOString().split("T")[0],
                                   time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
                                 });
-                                window.open(url, "_blank");
+                                window.open(url, "_blank", "noopener,noreferrer");
                               }}
                             >
                               Outlook

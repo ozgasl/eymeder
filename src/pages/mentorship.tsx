@@ -247,7 +247,7 @@ export default function MentorshipPage() {
                     <Card key={request.id}>
                       <CardContent className="flex items-center justify-between p-6">
                         {request.status === "accepted" && request.mentor ? (
-                          renderMatchedProfile(request.mentor, `${request.mentor.profession || ""}${request.mentor.company ? ` at ${request.mentor.company}` : ""}`)
+                          renderMatchedProfile(request.mentor, `${request.mentor.profession || ""}${request.mentor.company ? ` · ${request.mentor.company}` : ""}`)
                         ) : (
                           <div className="flex items-center gap-4">
                             <Avatar className="h-12 w-12">
@@ -259,7 +259,12 @@ export default function MentorshipPage() {
                             </div>
                           </div>
                         )}
-                        <p className="text-sm text-muted-foreground">Durum: <Badge variant={request.status === 'accepted' ? 'default' : request.status === 'rejected' ? 'destructive' : 'secondary'}>{request.status}</Badge></p>
+                        <p className="text-sm text-muted-foreground">
+                          Durum:{" "}
+                          <Badge variant={request.status === "accepted" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>
+                            {request.status === "accepted" ? "Kabul Edildi" : request.status === "rejected" ? "Reddedildi" : request.status === "completed" ? "Tamamlandı" : "Bekliyor"}
+                          </Badge>
+                        </p>
                       </CardContent>
                     </Card>
                   ))}
@@ -290,7 +295,9 @@ export default function MentorshipPage() {
                               </div>
                             </div>
                           )}
-                          <Badge variant={request.status === 'accepted' ? 'default' : request.status === 'rejected' ? 'destructive' : 'secondary'}>{request.status}</Badge>
+                          <Badge variant={request.status === "accepted" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>
+                            {request.status === "accepted" ? "Kabul Edildi" : request.status === "rejected" ? "Reddedildi" : request.status === "completed" ? "Tamamlandı" : "Bekliyor"}
+                          </Badge>
                         </div>
                         <div className="bg-muted p-4 rounded-md text-sm">
                           <p className="font-medium mb-1">Talep Mesajı:</p>

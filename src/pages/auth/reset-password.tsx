@@ -28,7 +28,12 @@ export default function ResetPasswordPage() {
       router.replace("/auth/forgot-password");
       return;
     }
-    setPending(JSON.parse(stored));
+    try {
+      setPending(JSON.parse(stored));
+    } catch {
+      localStorage.removeItem("pendingReset");
+      router.replace("/auth/forgot-password");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

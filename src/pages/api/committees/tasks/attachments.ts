@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireTaskAccess } from "@/lib/committees/taskAccess";
+import { requireSignedIn } from "@/lib/requireMember";
 import {
   COMMITTEE_FILES_BUCKET,
   MAX_FILE_BYTES,
@@ -42,6 +43,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const bucket = supabaseAdmin.storage.from(COMMITTEE_FILES_BUCKET);
   try {
     if (req.method === "GET") {
+      const signedIn = await requireSignedIn(req);
+      if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
+
       const id = typeof req.query.id === "string" ? req.query.id : "";
       if (!z.string().uuid().safeParse(id).success) return res.status(400).json({ error: "Geçersiz dosya." });
       const { data: file } = await supabaseAdmin
@@ -92,6 +96,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(400).json({ error: "Dosya bu göreve ait değil." });
       }
 
+      // Zaten kayıtlı bir ekin yolunu tekrar onaylamaya çalışan bir üye,
+      // aşağıdaki doğrulama hatasına düşüp başkasının dosyasını depodan silemesin.
+      const { data: existingAttachment } = await supabaseAdmin
+        .from("committee_task_attachments")
+        .select("id")
+        .eq("storage_path", path)
+        .maybeSingle();
+      if (existingAttachment) {
+        return res.status(409).json({ error: "Bu dosya zaten eklendi." });
+      }
+
       // Boyut ve türü istemcinin söylediğinden değil, depodaki dosyadan al.
       const { data: info, error: infoError } = await bucket.info(path);
       if (infoError || !info) return res.status(400).json({ error: "Yüklenen dosya bulunamadı, tekrar deneyin." });
@@ -125,6 +140,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (req.method === "DELETE") {
+      const signedIn = await requireSignedIn(req);
+      if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
+
       const parsed = deleteSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ error: "Geçersiz dosya." });
       const { data: file } = await supabaseAdmin

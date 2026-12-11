@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { loadCommitteeAccess } from "@/lib/committeeAuth";
 import { hashFeedToken } from "@/lib/committees/feedToken";
+import { siteBaseUrl } from "@/lib/committees/committeeMail";
 import { hasCommitteeModuleAccess } from "@/lib/committees/permissions";
 import { isAuthError, requireSignedIn } from "@/lib/requireMember";
 
@@ -51,7 +52,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .insert({ user_id: auth.userId, token_hash: hashFeedToken(token) });
     if (error) throw new Error(error.message);
 
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || `https://${req.headers.host}`;
+    const origin = siteBaseUrl();
     return res.status(200).json({ url: `${origin}/api/committees/calendar/feed/${token}.ics` });
   } catch (error: unknown) {
     console.error("calendar token failed:", error);

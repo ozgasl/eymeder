@@ -1,7 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { requireStaff } from "@/lib/requireStaff";
 import { recheckFonzipMembership } from "@/lib/fonzipRecheck";
+
+const bodySchema = z.object({ userId: z.string().uuid() });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -13,16 +16,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(auth.status).json({ error: auth.error });
   }
 
-  const { userId } = req.body as { userId?: string };
-  if (!userId) {
-    return res.status(400).json({ error: "Kullanıcı gerekli." });
+  const parsed = bodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Geçersiz kullanıcı." });
   }
+  const { userId } = parsed.data;
 
   const { data: profile, error: profileError } = await supabaseAdmin
     .from("profiles")
     .select("full_name, graduation_year, school_number, phone, email")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
 
   if (profileError || !profile) {
     return res.status(404).json({ error: "Kullanıcı bulunamadı." });
@@ -49,7 +53,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .eq("id", userId);
 
   if (updateError) {
-    return res.status(500).json({ error: updateError.message });
+    console.error("recheck-fonzip update failed:", updateError.message);
+    return res.status(500).json({ error: "Üyelik bilgisi güncellenemedi." });
   }
 
   return res.status(200).json({

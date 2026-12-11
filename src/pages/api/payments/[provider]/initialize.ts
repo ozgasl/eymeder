@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireSignedIn } from "@/lib/requireMember";
 import { getProvider } from "@/lib/payments/registry";
+import { siteBaseUrl } from "@/lib/committees/committeeMail";
 
 // Starts a payment for one of the caller's own pending orders. The amount is
 // always read from orders.total_amount; nothing price-related comes from the client.
@@ -43,15 +44,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(409).json({ error: "Bu sipariş için ödeme başlatılamaz." });
   }
 
+  const { count: itemCount, error: itemsError } = await supabaseAdmin
+    .from("order_items")
+    .select("id", { count: "exact", head: true })
+    .eq("order_id", order.id);
+
+  const amount = Number(order.total_amount);
+  if (itemsError || !itemCount || itemCount < 1 || !Number.isFinite(amount) || amount <= 0) {
+    return res.status(409).json({ error: "Sipariş tutarı veya kalemleri geçersiz." });
+  }
+
   const { data: profile } = await supabaseAdmin
     .from("profiles")
     .select("full_name, email, phone")
     .eq("id", auth.userId)
     .maybeSingle();
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || `https://${req.headers.host}`;
+  const origin = siteBaseUrl();
   const result = await provider.initialize({
-    order: { id: order.id, amount: Number(order.total_amount), currency: "TRY" },
+    order: { id: order.id, amount, currency: "TRY" },
     buyer: {
       id: auth.userId,
       email: profile?.email ?? null,

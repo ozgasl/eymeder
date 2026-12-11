@@ -1,4 +1,3 @@
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -10,7 +9,7 @@ export default function FonzipSignupPage() {
     {
       title: "Neden Üye Olmalıyım?",
       description: "Mezunlar Derneği üyeliğinin avantajlarını keşfedin",
-      url: "http://eymeder.com/neden-uye-olmaliyim",
+      url: "https://eymeder.com/neden-uye-olmaliyim",
       icon: Info,
       color: "bg-blue-500 hover:bg-blue-600",
     },
@@ -39,9 +38,7 @@ export default function FonzipSignupPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Üyelik - Eyüboğlu Mezunlar Derneği" />
-      </Head>
+      <SEO title="Üyelik - Eyüboğlu Mezunlar Derneği" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">

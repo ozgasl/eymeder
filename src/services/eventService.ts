@@ -22,12 +22,11 @@ export const eventService = {
       .eq("is_approved", true)
       .order("event_date", { ascending: true });
 
-    console.log("getEvents:", { data, error });
     return { data: Array.isArray(data) ? data : [], error };
   },
 
   // Get upcoming events
-  async getUpcomingEvents(limit = 3): Promise<{ data: Event[] | null; error: any }> {
+  async getUpcomingEvents(limit = 50): Promise<{ data: Event[] | null; error: any }> {
     const { data, error } = await supabase
       .from("events")
       .select(`
@@ -40,7 +39,6 @@ export const eventService = {
       .order("event_date", { ascending: true })
       .limit(limit);
 
-    console.log("getUpcomingEvents:", { data, error });
     return { data: Array.isArray(data) ? data : [], error };
   },
 
@@ -65,12 +63,12 @@ export const eventService = {
   // Create event
   async createEvent(event: any): Promise<{ data: Event | null; error: any }> {
     try {
-      // Combine date and time into event_date timestamp
+      // Combine date and time into event_date timestamp in Turkey time (UTC+03:00)
       let eventDate = event.date;
       if (event.time) {
-        eventDate = `${event.date}T${event.time}:00`;
+        eventDate = `${event.date}T${event.time}:00+03:00`;
       } else {
-        eventDate = `${event.date}T00:00:00`;
+        eventDate = `${event.date}T00:00:00+03:00`;
       }
 
       // Map form fields to database columns
@@ -85,15 +83,12 @@ export const eventService = {
         is_approved: true, // Default to approved so it shows up immediately
       };
 
-      console.log("Mapped event data for database:", dbEvent);
-
       const { data, error } = await supabase
         .from("events")
         .insert(dbEvent)
         .select()
         .single();
 
-      console.log("createEvent result:", { data, error });
       return { data, error };
     } catch (err: any) {
       console.error("createEvent service error:", err);
@@ -123,14 +118,18 @@ export const eventService = {
 
   async rsvpToEvent(eventId: string, status: "attending" | "maybe" | "not_attending") {
     const { data: { user } } = await supabase.auth.getUser();
-    
+    if (!user) return { data: null, error: new Error("Kullanıcı oturumu bulunamadı") };
+
     const { data, error } = await supabase
       .from("event_attendees")
-      .upsert({
-        event_id: eventId,
-        user_id: user?.id,
-        status,
-      })
+      .upsert(
+        {
+          event_id: eventId,
+          user_id: user.id,
+          status,
+        },
+        { onConflict: "event_id,user_id" }
+      )
       .select()
       .single();
 
@@ -139,24 +138,26 @@ export const eventService = {
 
   async removeRSVP(eventId: string) {
     const { data: { user } } = await supabase.auth.getUser();
-    
+    if (!user) return { error: new Error("Kullanıcı oturumu bulunamadı") };
+
     const { error } = await supabase
       .from("event_attendees")
       .delete()
       .eq("event_id", eventId)
-      .eq("user_id", user?.id);
+      .eq("user_id", user.id);
 
     return { error };
   },
 
   async getUserRSVP(eventId: string) {
     const { data: { user } } = await supabase.auth.getUser();
-    
+    if (!user) return { data: null, error: null };
+
     const { data, error } = await supabase
       .from("event_attendees")
       .select("*")
       .eq("event_id", eventId)
-      .eq("user_id", user?.id)
+      .eq("user_id", user.id)
       .maybeSingle();
 
     return { data, error };
@@ -164,14 +165,15 @@ export const eventService = {
 
   async getMyEvents() {
     const { data: { user } } = await supabase.auth.getUser();
-    
+    if (!user) return { data: [], error: null };
+
     const { data, error } = await supabase
       .from("events")
       .select(`
         *,
         event_attendees(count)
       `)
-      .eq("organizer_id", user?.id)
+      .eq("organizer_id", user.id)
       .order("event_date", { ascending: false });
 
     return { data, error };

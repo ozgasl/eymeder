@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import Link from "next/link";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
@@ -64,9 +63,7 @@ export default function CartPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Sepet - Mezun Store" />
-      </Head>
+      <SEO title="Sepet - Mezun Store" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8" role="main">

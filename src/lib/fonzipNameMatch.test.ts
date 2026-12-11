@@ -70,4 +70,22 @@ describe("fonzipRecordBelongsTo", () => {
   it("does not treat two empty e-mails as a match", () => {
     expect(fonzipRecordBelongsTo({ fullName: "Ali Veli", email: "" }, { first_name: "Can", last_name: "Su", email: "" })).toBe(false);
   });
+
+  it("rejects token-stuffed names with more than 5 words", () => {
+    expect(
+      fonzipRecordBelongsTo(
+        { fullName: "Ali Mehmet Ahmet Ayse Fatma Zeynep Yilmaz", email: null },
+        { first_name: "Zeynep", last_name: "Kaya" }
+      )
+    ).toBe(false);
+  });
+
+  it("does not match when only our surname equals the Fonzip record's first name", () => {
+    expect(
+      fonzipRecordBelongsTo(
+        { fullName: "Burak Kemal", email: null },
+        { first_name: "Kemal", last_name: "Yılmaz" }
+      )
+    ).toBe(false);
+  });
 });

@@ -44,30 +44,35 @@ export function useAccessControl(options: UseAccessControlOptions = {}): AccessC
     let active = true;
 
     const load = async () => {
-      const user = await authService.getCurrentUser();
-      if (!user) {
-        if (redirectIfUnauthenticated) router.push("/auth/login");
+      try {
+        const user = await authService.getCurrentUser();
+        if (!user) {
+          if (redirectIfUnauthenticated) router.push("/auth/login");
+          if (active) setState({ ...INITIAL_STATE, loading: false });
+          return;
+        }
+
+        const [{ data: profile }, { data: roleRow }] = await Promise.all([
+          supabase.from("profiles").select("membership_tier").eq("id", user.id).maybeSingle(),
+          supabase.from("roles").select("role").eq("user_id", user.id).maybeSingle(),
+        ]);
+
+        const tier = ((profile as any)?.membership_tier as MembershipTier) || "mezun_uye";
+        const role = ((roleRow as any)?.role as StaffRole) || "member";
+
+        if (active) {
+          setState({
+            loading: false,
+            user,
+            tier,
+            role,
+            isDernekUyesi: tier === "dernek_uyesi",
+            isStaff: role === "admin" || role === "moderator",
+          });
+        }
+      } catch (err) {
+        console.error("useAccessControl failed:", err);
         if (active) setState({ ...INITIAL_STATE, loading: false });
-        return;
-      }
-
-      const [{ data: profile }, { data: roleRow }] = await Promise.all([
-        supabase.from("profiles").select("membership_tier").eq("id", user.id).single(),
-        supabase.from("roles").select("role").eq("user_id", user.id).single(),
-      ]);
-
-      const tier = ((profile as any)?.membership_tier as MembershipTier) || "mezun_uye";
-      const role = ((roleRow as any)?.role as StaffRole) || "member";
-
-      if (active) {
-        setState({
-          loading: false,
-          user,
-          tier,
-          role,
-          isDernekUyesi: tier === "dernek_uyesi",
-          isStaff: role === "admin" || role === "moderator",
-        });
       }
     };
 

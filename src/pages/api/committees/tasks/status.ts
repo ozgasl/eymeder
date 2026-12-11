@@ -5,6 +5,7 @@ import { isAuthError, requireCommitteeUser } from "@/lib/committeeAuth";
 import { logCommitteeAudit } from "@/lib/committees/auditLog";
 import { notifyCommitteeUsers, taskLink } from "@/lib/committees/notify";
 import { TASK_STATUSES, canChangeTaskStatus, nextCompletedAt, type TaskStatus } from "@/lib/committees/tasks";
+import { requireSignedIn } from "@/lib/requireMember";
 
 // Görev durumu değiştirme. Karar 4: başkan her görevde, üye yalnızca kendisine
 // atanmış görevde. YK/DK/admin komiteyi görür ama burada da salt okunurdur.
@@ -17,6 +18,9 @@ const bodySchema = z.object({
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  const signedIn = await requireSignedIn(req);
+  if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
 
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Geçersiz görev veya durum." });

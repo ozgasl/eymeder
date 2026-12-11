@@ -10,27 +10,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
-import { profileService, type Profile, type SearchFilters } from "@/services/profileService";
+import { profileService } from "@/services/profileService";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { Loader2, Search, MapPin, Briefcase, GraduationCap, Building, Filter, MessageSquare, Mail, Phone, Linkedin, Twitter, Instagram, Facebook, Globe } from "lucide-react";
 import { getSocialHandle } from "@/lib/socialLinks";
 import { PROFESSION_GROUPS } from "@/lib/professionGroups";
 import { normalizePlace } from "@/lib/placeNormalize";
+import { safeHttpUrl } from "@/lib/safeUrl";
+
+const trLower = (s: string | null | undefined) => (s ?? "").toLocaleLowerCase("tr-TR");
 
 export default function DirectoryPage() {
   const router = useRouter();
-  const { loading } = useAccessControl();
-  const [searching, setSearching] = useState(false);
-  const [alumni, setAlumni] = useState<Profile[]>([]);
-  const [departments, setDepartments] = useState<string[]>([]);
-  const [cities, setCities] = useState<string[]>([]);
-  const [filters, setFilters] = useState<SearchFilters>({
-    searchTerm: "",
-    graduation_year: undefined,
-    department: "",
-    profession: "",
-    city: "",
-  });
+  const { loading, user, isDernekUyesi } = useAccessControl();
+  const [searching, setSearching] = useState(true);
   const [members, setMembers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [highSchoolYearFilter, setHighSchoolYearFilter] = useState("all");
@@ -69,33 +62,39 @@ export default function DirectoryPage() {
   ]);
 
   const loadMembers = async () => {
-    const { data, error } = await profileService.getAllProfiles();
-    if (!error && data) {
-      setMembers(data);
+    setSearching(true);
+    try {
+      const { data, error } = await profileService.getAllProfiles();
+      if (!error && data) {
+        setMembers(data);
+      }
+    } finally {
+      setSearching(false);
     }
   };
 
   const filteredMembers = members.filter((member) => {
-    const query = searchQuery.toLowerCase();
+    const query = trLower(searchQuery).trim();
     const matchesSearch =
-      member.full_name?.toLowerCase().includes(query) ||
-      member.department?.toLowerCase().includes(query) ||
-      member.profession?.toLowerCase().includes(query) ||
-      member.profession_group?.toLowerCase().includes(query) ||
-      member.company?.toLowerCase().includes(query) ||
-      member.city?.toLowerCase().includes(query) ||
-      member.country?.toLowerCase().includes(query) ||
+      !query ||
+      trLower(member.full_name).includes(query) ||
+      trLower(member.department).includes(query) ||
+      trLower(member.profession).includes(query) ||
+      trLower(member.profession_group).includes(query) ||
+      trLower(member.company).includes(query) ||
+      trLower(member.city).includes(query) ||
+      trLower(member.country).includes(query) ||
       member.profile_universities?.some(
-        (u: any) => u.university?.toLowerCase().includes(query) || u.department?.toLowerCase().includes(query)
+        (u: any) => trLower(u.university).includes(query) || trLower(u.department).includes(query)
       );
 
     const matchesHighSchoolYear = highSchoolYearFilter === "all" || highSchoolYearFilter === "" || member.graduation_year?.toString() === highSchoolYearFilter;
     const matchesCity = cityFilter === "all" || cityFilter === "" || normalizePlace(member.city) === normalizePlace(cityFilter);
     const matchesCountry = countryFilter === "all" || countryFilter === "" || normalizePlace(member.country) === normalizePlace(countryFilter);
-    const matchesUniversity = universityFilter === "all" || universityFilter === "" || member.profile_universities?.some((u: any) => u.university?.toLowerCase().includes(universityFilter.toLowerCase()));
-    const matchesProfession = professionFilter === "all" || professionFilter === "" || member.profession?.toLowerCase().includes(professionFilter.toLowerCase());
+    const matchesUniversity = universityFilter === "all" || universityFilter === "" || member.profile_universities?.some((u: any) => trLower(u.university).includes(trLower(universityFilter)));
+    const matchesProfession = professionFilter === "all" || professionFilter === "" || trLower(member.profession).includes(trLower(professionFilter));
     const matchesProfessionGroup = professionGroupFilter === "all" || professionGroupFilter === "" || member.profession_group === professionGroupFilter;
-    const matchesCompany = companyFilter === "all" || companyFilter === "" || member.company?.toLowerCase().includes(companyFilter.toLowerCase());
+    const matchesCompany = companyFilter === "all" || companyFilter === "" || trLower(member.company).includes(trLower(companyFilter));
 
     return matchesSearch && matchesHighSchoolYear && matchesCity && matchesCountry && matchesUniversity && matchesProfession && matchesProfessionGroup && matchesCompany;
   });
@@ -107,37 +106,6 @@ export default function DirectoryPage() {
   const uniqueCompanies = Array.from(new Set(members.map(m => m.company).filter(Boolean)));
   const uniqueCountries = Array.from(new Set(members.map(m => m.country).filter(Boolean))).sort((a: any, b: any) => a.localeCompare(b, "tr"));
   const uniqueCityOptions = Array.from(new Set(members.map(m => m.city).filter(Boolean))).sort((a: any, b: any) => a.localeCompare(b, "tr"));
-
-  const loadData = async () => {
-    setSearching(true);
-    
-    const [alumniResult, departmentsResult, citiesResult] = await Promise.all([
-      profileService.searchAlumni(filters),
-      profileService.getDepartments(),
-      profileService.getCities(),
-    ]);
-
-    setAlumni(alumniResult.data || []);
-    setDepartments(departmentsResult.data || []);
-    setCities(citiesResult.data || []);
-    
-    setSearching(false);
-  };
-
-  const handleSearch = () => {
-    loadData();
-  };
-
-  const clearFilters = () => {
-    setFilters({
-      searchTerm: "",
-      graduation_year: undefined,
-      department: "",
-      profession: "",
-      city: "",
-    });
-    setTimeout(loadData, 100);
-  };
 
   if (loading) {
     return (
@@ -495,27 +463,41 @@ export default function DirectoryPage() {
                                           <Phone className="h-4 w-4" aria-hidden="true" /> {person.phone}
                                         </a>
                                       )}
-                                      {person.linkedin_url && (
-                                        <a href={person.linkedin_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
+                                      {safeHttpUrl(person.linkedin_url) && (
+                                        <a href={safeHttpUrl(person.linkedin_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
                                           <Linkedin className="h-4 w-4" aria-hidden="true" /> @{getSocialHandle(person.linkedin_url)}
                                         </a>
                                       )}
-                                      {person.twitter_url && (
-                                        <a href={person.twitter_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
+                                      {safeHttpUrl(person.twitter_url) && (
+                                        <a href={safeHttpUrl(person.twitter_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
                                           <Twitter className="h-4 w-4" aria-hidden="true" /> @{getSocialHandle(person.twitter_url)}
                                         </a>
                                       )}
-                                      {person.instagram_url && (
-                                        <a href={person.instagram_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
+                                      {safeHttpUrl(person.instagram_url) && (
+                                        <a href={safeHttpUrl(person.instagram_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
                                           <Instagram className="h-4 w-4" aria-hidden="true" /> @{getSocialHandle(person.instagram_url)}
                                         </a>
                                       )}
-                                      {person.facebook_url && (
-                                        <a href={person.facebook_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
+                                      {safeHttpUrl(person.facebook_url) && (
+                                        <a href={safeHttpUrl(person.facebook_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-primary rounded-sm">
                                           <Facebook className="h-4 w-4" aria-hidden="true" /> @{getSocialHandle(person.facebook_url)}
                                         </a>
                                       )}
                                     </nav>
+                                    {isDernekUyesi && user?.id !== person.id && (
+                                      <div className="pt-2">
+                                        <Button
+                                          type="button"
+                                          variant="default"
+                                          size="sm"
+                                          className="gap-2"
+                                          onClick={() => router.push(`/messages?to=${person.id}`)}
+                                        >
+                                          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                                          Mesaj Gönder
+                                        </Button>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </div>

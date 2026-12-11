@@ -767,6 +767,27 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-11 — Kapsamlı denetim: güvenlik sıkılaştırması, kritik hata düzeltmeleri ve CI
+
+- **Güvenlik & API:**
+  - `src/pages/_document.tsx`: üçüncü parti `cdn.softgen.ai/script.js` ve visual-editor betiği kaldırıldı, `<Html lang="tr">` yapıldı.
+  - `next.config.mjs`: standart HTTP güvenlik başlıkları (`HSTS`, `nosniff`, `SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`) eklendi. `vercel.json`: bölge `iad1` → `fra1` (Frankfurt).
+  - `src/lib/safeUrl.ts` (`safeHttpUrl`, testli): `groups/[id]`, `groups/create`, `directory`, `brands`, `admin` dış bağlantılarında `javascript:` / `data:` XSS engellendi.
+  - `api/committees/tasks/attachments.ts`: `PUT` onayında `storage_path` DB kontrolü `bucket.remove()` önüne alındı (başkasının dosyasını silme BOLA açığı kapatıldı); `committeeAuth.ts`, `taskAccess.ts`, `decisions/to-task.ts`, `projects.ts`, `goals.ts`, `tasks/index.ts`, `tasks/status.ts`, `tasks/comments.ts` kimlik doğrulaması DB sorgusunun önüne alındı. `projects.ts` `DELETE` artık alt görev eklerini de Storage'dan temizliyor.
+  - `payments/[provider]/initialize.ts`, `calendar/token.ts`, `calendar/feed/[token].ts`: `req.headers.host` yerine `siteBaseUrl()` kullanılıyor; `ics.ts` `UID`/`URL` satırlarından `\r\n` temizlendi; `feed/[token].ts` görevleri aktif `committeeIds` ile sınırlıyor; `initialize.ts` tutar > 0 ve kalem varlığı doğruluyor; `callback.ts` iyimser kilitte `.select("id")` ile 0-satır yarışını yakalıyor.
+  - `api/fonzip/events.ts`: 5 dk Edge `Cache-Control` + IP rate-limit; `fonzipClient.ts`: 409 token yenileme yarışında önbellekten tekrar okuma + `postFonzipUsers` 429 retry; `fonzipNameMatch.ts`: >5 kelime token-stuffing reddi + soyadının ilk ad yerine geçmemesi (mevcut evlilik/soyadı değişikliği testleri korunarak).
+  - `api/admin/brand-codes/redeem.ts`: kişisel tek kullanımlık kodda `dernek_uyesi` kontrolü + body tip koruması; `membership-tier.ts` ve `recheck-fonzip.ts`: UUID doğrulaması + ham DB hatası gizlendi; `mailer.ts`: `NODE_ENV === "production"` da eklendi; `api/hello.ts` kaldırıldı; `api/cron/committee-reminders.ts`: gönderim öncesi hata olursa günlük kilit satırı temizleniyor.
+- **İşlevsel hata düzeltmeleri:**
+  - Store / Admin Siparişler: `admin.tsx` geçersiz `"paid"` → `"confirmed"` + `"processing"`, kontrollü `<Select>`, `order_number`, detay penceresinde `order_items` + ödeme durumu + dekont linki; Roller tablosu 3. sütun; `checkout.tsx` `info@eymeder.com` + `order_number` + `initializePayment`; `orderService.ts` yetim sipariş iptali ve PII log temizliği.
+  - `groups/[id].tsx`: `isMember` stale closure düzeltildi (`loadGroup(currentUser.id)`).
+  - `events.tsx`, `events/[id].tsx`, `eventService.ts`: yaklaşan etkinlik sınırı 3 → 50, çift `<h1>` kaldırıldı, `rsvpToEvent` `onConflict: "event_id,user_id"`, `+03:00` saat dilimi, anonim `getUserRSVP` 400 koruması, kapasite kontrolü, `window.open` `noopener,noreferrer`.
+  - `directory.tsx` & `messages.tsx`: Türkçe `.toLocaleLowerCase("tr-TR")` arama, ölü kod temizliği, profil modalına "Mesaj Gönder" (`/messages?to=...`), `/messages` Realtime kanal sızıntısı ve okundu/önizleme güncellemesi.
+  - 11+ sayfada iç içe `<Head><SEO /></Head>` kaldırıldı; `Navigation.tsx` (`https://`, `.maybeSingle()`, çıkış yapılmış menü), `useAccessControl.ts` (`.maybeSingle()`, try/catch), `news/[id].tsx` (sonsuz spinner), `gallery.tsx` (`preload="metadata"`), `404.tsx` / `login.tsx` / `mentorship.tsx` Türkçeleştirme, `Footer`/`WhatsAppFloating` `print:hidden`.
+- **Veritabanı & CI:**
+  - Çakışan `20261211100000_committee_admin_draft_minutes.sql` → `20261211110000_committee_admin_draft_minutes.sql` olarak yeniden adlandırıldı.
+  - **Uygulanacak yeni migration:** `supabase/migrations/20261213100000_audit_security_and_integrity_fixes.sql` (idempotent, `NOT VALID` URL kısıtları, `update_product_stock_on_order` `SUM()` düzeltmesi, `orders`/`testimonials`/`job_applications`/`payment_links`/`group_post_likes`/`events` DELETE/`connections`/`mentorship_requests`/`posts` RLS + trigger'ları, `search_path`, KVKK onay kolonları, eksik indeksler). **Prod'a uygulandıktan sonra** `verify-code.ts`'de `kvkk_accepted_at` kaydı açılabilir.
+  - `.github/workflows/ci.yml`: PR ve `main` push'larında otomatik `npm test`, `npm run lint`, `npm run build`.
+
 ### 2026-12-04 — Komite modülü Faz 5d: zaman çizelgesi (Gantt)
 
 - Faz 5c PR #64 merge edildi (migration prod'da).

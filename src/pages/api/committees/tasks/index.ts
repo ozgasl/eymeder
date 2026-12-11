@@ -10,6 +10,7 @@ import { taskAssignedEmail } from "@/lib/committees/emails";
 import { notifyCommitteeUsers, taskLink } from "@/lib/committees/notify";
 import { removeTaskFiles } from "@/lib/committees/taskAccess";
 import { TASK_PRIORITIES, TASK_STATUSES, diffAssignees, invalidAssignees, nextCompletedAt, type TaskStatus } from "@/lib/committees/tasks";
+import { requireSignedIn } from "@/lib/requireMember";
 
 // Görev oluşturma (POST), düzenleme (PATCH), silme (DELETE): yalnızca komite
 // başkanı (karar 4). Üyelerin yapabildiği tek şey kendi görevlerinin durumunu
@@ -181,6 +182,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (req.method === "PATCH" || req.method === "DELETE") {
+      const signedIn = await requireSignedIn(req);
+      if (isAuthError(signedIn)) return res.status(signedIn.status).json({ error: signedIn.error });
+
       const parsed = (req.method === "PATCH" ? updateSchema : deleteSchema).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ error: "Görev bilgileri geçersiz." });
       const { taskId } = parsed.data;

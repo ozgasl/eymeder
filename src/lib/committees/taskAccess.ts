@@ -1,7 +1,7 @@
 import type { NextApiRequest } from "next";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { isAuthError, requireCommitteeUser, type CommitteeChairResult } from "@/lib/committeeAuth";
-import type { MemberAuthError } from "@/lib/requireMember";
+import { requireSignedIn, type MemberAuthError } from "@/lib/requireMember";
 import { COMMITTEE_FILES_BUCKET, canContribute } from "./taskFiles";
 
 // Görev yorumları ve ekleri için sunucu yardımcıları (service role).
@@ -25,6 +25,9 @@ export async function requireTaskAccess(
   taskId: string,
   mode: "read" | "write",
 ): Promise<TaskAuth | MemberAuthError> {
+  const signedIn = await requireSignedIn(req);
+  if (isAuthError(signedIn)) return signedIn;
+
   const { data: task } = await supabaseAdmin
     .from("committee_tasks")
     .select("id, committee_id, period_id, title, assignees:committee_task_assignees(user_id)")

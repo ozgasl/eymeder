@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -153,9 +152,7 @@ export default function CreateEventPage() {
   if (!isStaff) {
     return (
       <>
-        <Head>
-          <SEO title="Yeni Etkinlik Oluştur" />
-        </Head>
+        <SEO title="Yeni Etkinlik Oluştur" />
         <div className="min-h-screen bg-background">
           <Navigation />
           <AccessRestricted variant="staff" featureName="Etkinlik oluşturma" />
@@ -166,9 +163,7 @@ export default function CreateEventPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="Yeni Etkinlik Oluştur" />
-      </Head>
+      <SEO title="Yeni Etkinlik Oluştur" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">

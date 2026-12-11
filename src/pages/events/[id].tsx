@@ -98,6 +98,18 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
       return;
     }
 
+    if (status === "attending" && event?.capacity && userRSVP?.status !== "attending") {
+      const currentAttending = (event.event_attendees ?? []).filter((a: any) => a.status === "attending").length;
+      if (currentAttending >= event.capacity) {
+        toast({
+          title: "Kontenjan Dolu",
+          description: "Bu etkinliğin katılımcı kontenjanı dolmuştur.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     setRsvpLoading(true);
 
     const { error } = await eventService.rsvpToEvent(id, status);

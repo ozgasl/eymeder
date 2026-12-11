@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -14,6 +13,7 @@ import { getBrandMapsLink } from "@/lib/brandLocation";
 import { ExternalLink, Tag, QrCode, Loader2, Instagram, Twitter, MapPin } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { getSocialHandle } from "@/lib/socialLinks";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import { isCodeUsable } from "@/lib/discountCode";
 import { BrandDiscountCodes, type BrandCode, type MemberCodeUsage } from "@/components/BrandDiscountCodes";
 import { AccessRestricted } from "@/components/AccessRestricted";
@@ -107,9 +107,7 @@ export default function BrandsPage() {
   if (!accessLoading && !canSeeBrands) {
     return (
       <>
-        <Head>
-          <SEO title="İndirimli Markalar - Eyüboğlu Mezunlar Derneği" />
-        </Head>
+        <SEO title="İndirimli Markalar - Eyüboğlu Mezunlar Derneği" />
         <div className="min-h-screen bg-background">
           <Navigation />
           <AccessRestricted featureName="İndirimli markalar" />
@@ -121,9 +119,7 @@ export default function BrandsPage() {
   if (accessLoading || loading) {
     return (
       <>
-        <Head>
-          <SEO title="İndirimli Markalar - Eyüboğlu Mezunlar Derneği" />
-        </Head>
+        <SEO title="İndirimli Markalar - Eyüboğlu Mezunlar Derneği" />
         <div className="min-h-screen bg-background">
           <Navigation />
           <main className="container py-8">
@@ -138,9 +134,7 @@ export default function BrandsPage() {
 
   return (
     <>
-      <Head>
-        <SEO title="İndirimli Markalar - Eyüboğlu Mezunlar Derneği" />
-      </Head>
+      <SEO title="İndirimli Markalar - Eyüboğlu Mezunlar Derneği" />
       <div className="min-h-screen bg-background">
         <Navigation />
         <main className="container py-8">
@@ -238,15 +232,15 @@ export default function BrandsPage() {
                       {brand.description && (
                         <CardDescription>{brand.description}</CardDescription>
                       )}
-                      {(brand.instagram_url || brand.twitter_url) && (
+                      {(safeHttpUrl(brand.instagram_url) || safeHttpUrl(brand.twitter_url)) && (
                         <div className="flex items-center gap-3 pt-1">
-                          {brand.instagram_url && (
-                            <a href={brand.instagram_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline">
+                          {safeHttpUrl(brand.instagram_url) && (
+                            <a href={safeHttpUrl(brand.instagram_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline">
                               <Instagram className="h-4 w-4" /> @{getSocialHandle(brand.instagram_url)}
                             </a>
                           )}
-                          {brand.twitter_url && (
-                            <a href={brand.twitter_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline">
+                          {safeHttpUrl(brand.twitter_url) && (
+                            <a href={safeHttpUrl(brand.twitter_url)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline">
                               <Twitter className="h-4 w-4" /> @{getSocialHandle(brand.twitter_url)}
                             </a>
                           )}
@@ -298,14 +292,14 @@ export default function BrandsPage() {
                       )}
 
                       {/* Website Link */}
-                      {brand.website_url && (
+                      {safeHttpUrl(brand.website_url) && (
                         <Button
                           variant="outline"
                           className="w-full gap-2"
                           asChild
                         >
                           <a
-                            href={brand.website_url}
+                            href={safeHttpUrl(brand.website_url)!}
                             target="_blank"
                             rel="noopener noreferrer"
                           >

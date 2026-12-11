@@ -33,7 +33,12 @@ export default function VerifyCodePage() {
       router.replace("/auth/signup");
       return;
     }
-    setPending(JSON.parse(stored));
+    try {
+      setPending(JSON.parse(stored));
+    } catch {
+      sessionStorage.removeItem("pendingSignup");
+      router.replace("/auth/signup");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

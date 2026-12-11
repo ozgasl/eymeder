@@ -1,8 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { requireStaff } from "@/lib/requireStaff";
 
-const VALID_TIERS = ["dernek_uyesi", "mezun_uye"] as const;
+const bodySchema = z.object({
+  userId: z.string().uuid(),
+  tier: z.enum(["dernek_uyesi", "mezun_uye"]),
+});
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -14,11 +18,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(auth.status).json({ error: auth.error });
   }
 
-  const { userId, tier } = req.body as { userId?: string; tier?: string };
-
-  if (!userId || !tier || !VALID_TIERS.includes(tier as typeof VALID_TIERS[number])) {
+  const parsed = bodySchema.safeParse(req.body);
+  if (!parsed.success) {
     return res.status(400).json({ error: "Geçersiz kullanıcı veya üyelik tipi." });
   }
+  const { userId, tier } = parsed.data;
 
   const { error } = await supabaseAdmin
     .from("profiles")
@@ -26,7 +30,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .eq("id", userId);
 
   if (error) {
-    return res.status(500).json({ error: error.message });
+    console.error("membership-tier update failed:", error.message);
+    return res.status(500).json({ error: "Üyelik tipi güncellenemedi." });
   }
 
   return res.status(200).json({ success: true, tier });

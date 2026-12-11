@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import Head from "next/head";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent } from "@/components/ui/card";
@@ -210,9 +209,7 @@ export default function Home() {
 
   return (
     <>
-      <Head>
-        <SEO title="Eyüboğlu Mezunlar Derneği" />
-      </Head>
+      <SEO title="Eyüboğlu Mezunlar Derneği" />
       <div className="min-h-screen flex flex-col bg-background">
         <Navigation />
         

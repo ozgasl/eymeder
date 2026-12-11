@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users } from "lucide-react";
 import { Combobox } from "@/components/Combobox";
 import { GROUP_CATEGORIES, GROUP_CATEGORY_LABELS, categoryDetailField } from "@/lib/groupCategories";
+import { safeHttpUrl } from "@/lib/safeUrl";
 
 export default function CreateGroupPage() {
   const router = useRouter();
@@ -43,6 +44,17 @@ export default function CreateGroupPage() {
     e.preventDefault();
     if (!user) return;
     
+    const trimmedLink = externalLink.trim();
+    const validatedLink = trimmedLink ? safeHttpUrl(trimmedLink) : null;
+    if (trimmedLink && !validatedLink) {
+      toast({
+        title: "Geçersiz Bağlantı",
+        description: "Grup bağlantısı https:// veya http:// ile başlamalıdır.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setCreating(true);
 
     const { data, error } = await groupService.createGroup({
@@ -51,7 +63,7 @@ export default function CreateGroupPage() {
       category: category || null,
       category_detail: detailField ? categoryDetail.trim() || null : null,
       is_private: isPrivate,
-      external_link: externalLink || null,
+      external_link: validatedLink,
       created_by: user.id,
     });
 
