@@ -59,3 +59,22 @@ export function buildEventRow(provider: string, result: CallbackResult) {
 export function isUniqueViolation(error: { code?: string } | null | undefined): boolean {
   return error?.code === "23505";
 }
+
+// Rejects a "paid" callback whose reported amount/currency does not match the
+// order. Adapters that do not report an amount are not blocked (returns null).
+export function validatePaidAmount(
+  orderTotal: number | string | null | undefined,
+  result: Pick<CallbackResult, "outcome" | "paidAmount" | "currency">,
+  expectedCurrency = "TRY"
+): string | null {
+  if (result.outcome !== "paid") return null;
+  if (result.currency != null && result.currency.toUpperCase() !== expectedCurrency) {
+    return "currency_mismatch";
+  }
+  if (result.paidAmount != null) {
+    const total = Number(orderTotal);
+    if (!Number.isFinite(total) || !Number.isFinite(result.paidAmount)) return "amount_mismatch";
+    if (Math.abs(total - result.paidAmount) > 0.01) return "amount_mismatch";
+  }
+  return null;
+}

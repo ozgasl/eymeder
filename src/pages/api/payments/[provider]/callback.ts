@@ -1,7 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { supabaseAdmin } from "@/integrations/supabase/admin";
 import { getProvider } from "@/lib/payments/registry";
-import { buildEventRow, isUniqueViolation, planOrderUpdate } from "@/lib/payments/callbackLogic";
+import {
+  buildEventRow,
+  isUniqueViolation,
+  planOrderUpdate,
+  validatePaidAmount,
+} from "@/lib/payments/callbackLogic";
 
 // Provider webhook / return endpoint. Authenticity is the adapter's job
 // (handleCallback must verify the provider's signature and throw otherwise).
@@ -30,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const { data: order, error: orderError } = await supabaseAdmin
     .from("orders")
-    .select("id, status, payment_status")
+    .select("id, status, payment_status, total_amount")
     .eq("id", result.orderId)
     .maybeSingle();
 
@@ -39,6 +44,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   if (!order) {
     return res.status(404).json({ error: "Sipariş bulunamadı." });
+  }
+
+  // Never mark an order paid if the provider reports a different amount/currency.
+  if (validatePaidAmount(order.total_amount, result)) {
+    return res.status(400).json({ error: "Ödeme tutarı veya para birimi sipariş ile eşleşmiyor." });
   }
 
   const { error: eventError } = await supabaseAdmin
