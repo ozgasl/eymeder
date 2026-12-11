@@ -6,6 +6,7 @@ interface UniversityComboboxProps {
   options: string[];
   id?: string;
   "aria-label"?: string;
+  disablePortal?: boolean;
 }
 
 /**
