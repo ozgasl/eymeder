@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DatePickerField } from "@/components/DatePickerField";
 import Link from "next/link";
 import { ArrowRight, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -177,11 +178,11 @@ export function TaskDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="task-starts">Başlangıç</Label>
-              <Input id="task-starts" type="date" value={form.startsOn ?? ""} onChange={(e) => set("startsOn", e.target.value || null)} />
+              <DatePickerField id="task-starts" clearable value={form.startsOn} onChange={(v) => set("startsOn", v || null)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="task-due">Son tarih</Label>
-              <Input id="task-due" type="date" value={form.dueOn ?? ""} onChange={(e) => set("dueOn", e.target.value || null)} />
+              <DatePickerField id="task-due" clearable value={form.dueOn} onChange={(v) => set("dueOn", v || null)} />
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="task-status">Durum</Label>

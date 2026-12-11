@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { DatePickerField } from "@/components/DatePickerField";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, CheckCircle2, ListPlus, Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -534,7 +535,7 @@ function DecisionToTaskDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="decision-task-due">Son tarih</Label>
-            <Input id="decision-task-due" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+            <DatePickerField id="decision-task-due" clearable value={dueOn} onChange={setDueOn} />
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Sorumlular</legend>

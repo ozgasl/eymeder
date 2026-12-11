@@ -767,6 +767,10 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### Faz 4.3 canlı + tarih seçici düzeltmesi
+- `20261215100000_privacy_preferences.sql` canlıya uygulandı (show_email/show_phone doğrulandı).
+- Komite formlarında `type="date"/"datetime-local"` (tarayıcı diline bağlı, aa/gg/yyyy hatası) yerine `DatePickerField` (gün.ay.yıl, açılır takvim, saat seçici). Kullanılan yerler: ProjectDialog, TaskDialog, MeetingSections, ActivityDialog, CommitteesAdminTab. Değer biçimi eskisiyle aynı.
+
 ### Faz 4.3 — Gizlilik tercihleri
 - `profiles.show_email/show_phone` (varsayılan true). `member_profiles` görünümü `member_sees_contact()` ile e-posta/telefonu maskeler (kendisi + staff hep görür). Migration `20261215100000_privacy_preferences.sql`; merge sonrası canlıya uygulanmalı. UI: `PrivacyPreferencesCard` (profile.tsx).
 

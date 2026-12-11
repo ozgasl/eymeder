@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DatePickerField } from "@/components/DatePickerField";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -244,22 +245,11 @@ export function ActivityDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="activity-start">Başlangıç</Label>
-              <Input
-                id="activity-start"
-                type={form.allDay ? "date" : "datetime-local"}
-                value={form.start}
-                onChange={(e) => set("start", e.target.value)}
-                required
-              />
+              <DatePickerField id="activity-start" required withTime={!form.allDay} value={form.start} onChange={(v) => set("start", v)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="activity-end">{form.allDay ? "Son gün (isteğe bağlı)" : "Bitiş (isteğe bağlı)"}</Label>
-              <Input
-                id="activity-end"
-                type={form.allDay ? "date" : "datetime-local"}
-                value={form.end}
-                onChange={(e) => set("end", e.target.value)}
-              />
+              <DatePickerField id="activity-end" clearable withTime={!form.allDay} value={form.end} onChange={(v) => set("end", v)} />
             </div>
           </div>
 
