@@ -767,6 +767,18 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### 2026-12-11 — Faz 3: EYB İK başvuru yönetimi, etkinlik arşivi/CSV, mentorluk & marka filtreleri, KVKK veri indirme, admin KPI, ödeme tutarı doğrulaması
+
+- **DB migration yok.** Tüm değişiklikler mevcut RLS politikalarıyla çalışır (Faz 1 migration'ı `job_applications` için ilan sahibi/staff UPDATE politikasını ve başvuranın status değiştirmesini engelleyen trigger'ı zaten ekledi).
+- **EYB İK (`jobs.tsx`, `jobs/[id].tsx`, `jobService.getJobApplications`):** "Açık İlanlar / Başvurularım" sekmeleri, Türkçe duyarlı arama (`toLocaleLowerCase("tr-TR")`), dinamik konum filtresi ("Uzaktan" ↔ "remote"), "İlanım"/"Başvurdunuz" rozetleri. İlan detayında: başvuru durumu, opsiyonel CV linki (`safeHttpUrl`), ilan sahibi/staff için "Başvuranlar" paneli (durum Select: pending/reviewed/shortlisted/accepted/rejected, CV linki, `/messages?to=`).
+- **Etkinlikler:** `eventService.getPastEvents()`; `events.tsx` Yaklaşan/Geçmiş geçişi; takvim aksiyonları `localCalendarParts()` ile yerel saate düzeltildi (önceden UTC tarih + yerel saat karışıyordu). `events/[id].tsx` `useAccessControl({ redirectIfUnauthenticated: false })` kullanır; organizatör/staff için "Katılımcıları CSV İndir".
+- **`src/lib/csvExport.ts`:** UTF-8 BOM + CRLF, formül enjeksiyonu koruması (`= + - @ \t \r` ile başlayan hücrelere `'` öneki). Tüm CSV dışa aktarmaları bunu kullanmalı.
+- **Mentorluk:** arama + uzmanlık filtresi, aynı mentöre mükerrer aktif talep engeli, tek kontrollü Dialog, kabul edilen eşleşmelerde "Mesaj Gönder"; "Tamamlandı" yalnız mentörün "Menteelerim" sekmesinde (RLS: UPDATE yalnız mentor).
+- **Markalar:** arama + kategori filtresi, boş sonuç durumu, `loading="lazy"` logolar.
+- **KVKK Madde 11:** `PrivacyDataCard` (profil sayfası) — kullanıcının kendi verilerini RLS kapsamındaki sorgularla toplayıp JSON indirir (`lib/personalDataExport.ts`); silme talebi `mailto:info@eymeder.com`. Yeni kişisel veri tablosu eklenirse `PERSONAL_DATA_SECTIONS` ve karta eklenmeli.
+- **Admin:** "Genel Bakış" KPI kartları (`lib/memberStats.ts`: toplam, dernek üyesi oranı, son 30 gün, ort. profil doluluğu, bekleyen sipariş) + Kullanıcılar sekmesinde "Üyeleri CSV İndir" (aktif filtreye uyar).
+- **Ödeme callback:** `CallbackResult.paidAmount/currency` (opsiyonel). `validatePaidAmount()` tutar (±0,01) veya para birimi (`TRY`) uyuşmazsa `paid` bildirimini 400 ile reddeder; sipariş güncellenmez. Yeni sağlayıcı adaptörleri bu alanları doldurmalı.
+
 ### 2026-12-11 — Canlı DB migration + Faz 2: KVKK, parolasız kayıt, Siparişlerim, Hikayeler moderasyonu, Dizin & AuthAccessContext
 
 - **Canlı Supabase (`hphimagmntysakwhwdss`):**
