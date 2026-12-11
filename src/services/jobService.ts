@@ -105,7 +105,7 @@ export const jobService = {
       .from("job_applications")
       .select(`
         *,
-        applicant:member_profiles!job_applications_applicant_id_fkey(id, full_name, profession, city, avatar_url)
+        applicant:member_profiles!job_applications_applicant_id_fkey(id, full_name, profession, city, avatar_url, graduation_year, email)
       `)
       .eq("job_id", jobId)
       .order("applied_at", { ascending: false });

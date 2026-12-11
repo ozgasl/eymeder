@@ -42,6 +42,23 @@ export const eventService = {
     return { data: Array.isArray(data) ? data : [], error };
   },
 
+  // Get past events (archive)
+  async getPastEvents(limit = 50): Promise<{ data: Event[] | null; error: any }> {
+    const { data, error } = await supabase
+      .from("events")
+      .select(`
+        *,
+        profiles:member_profiles!events_organizer_id_fkey(id, full_name, avatar_url),
+        event_attendees(count)
+      `)
+      .eq("is_approved", true)
+      .lt("event_date", new Date().toISOString())
+      .order("event_date", { ascending: false })
+      .limit(limit);
+
+    return { data: Array.isArray(data) ? data : [], error };
+  },
+
   async getEventById(eventId: string) {
     const { data, error } = await supabase
       .from("events")
@@ -51,7 +68,8 @@ export const eventService = {
         event_attendees(
           id,
           status,
-          user:member_profiles!event_attendees_user_id_fkey(id, full_name, avatar_url)
+          created_at,
+          user:member_profiles!event_attendees_user_id_fkey(id, full_name, avatar_url, graduation_year, profession, email, phone)
         )
       `)
       .eq("id", eventId)

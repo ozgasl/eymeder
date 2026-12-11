@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { brandService } from "@/services/brandService";
 import { brandCodeService } from "@/services/brandCodeService";
 import { qrCodeService } from "@/services/qrCodeService";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { getBrandMapsLink } from "@/lib/brandLocation";
-import { ExternalLink, Tag, QrCode, Loader2, Instagram, Twitter, MapPin } from "lucide-react";
+import { ExternalLink, Tag, QrCode, Loader2, Instagram, Twitter, MapPin, Search } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { getSocialHandle } from "@/lib/socialLinks";
 import { safeHttpUrl } from "@/lib/safeUrl";
@@ -25,6 +27,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+const trLower = (s: string | null | undefined) => (s ?? "").toLocaleLowerCase("tr-TR");
+
 export default function BrandsPage() {
   const router = useRouter();
   // The whole page is a dues-linked perk (user decision, 2026-10-01): a
@@ -35,6 +39,8 @@ export default function BrandsPage() {
   const { loading: accessLoading, isDernekUyesi, isStaff } = useAccessControl();
   const canSeeBrands = isDernekUyesi || isStaff;
   const [brands, setBrands] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [codesByBrand, setCodesByBrand] = useState<Record<string, BrandCode[]>>({});
   const [myUsages, setMyUsages] = useState<Record<string, MemberCodeUsage>>({});
   const [myUseCounts, setMyUseCounts] = useState<Record<string, number>>({});
@@ -94,6 +100,29 @@ export default function BrandsPage() {
     );
     setMyUseCounts(useCounts ?? {});
   };
+
+  const categories = useMemo(
+    () =>
+      Array.from(new Set(brands.map((b) => b.category).filter(Boolean) as string[])).sort((a, b) =>
+        a.localeCompare(b, "tr")
+      ),
+    [brands]
+  );
+
+  const filteredBrands = useMemo(() => {
+    const needle = trLower(searchQuery).trim();
+    return brands.filter((brand) => {
+      const matchesSearch =
+        !needle ||
+        trLower(brand.name).includes(needle) ||
+        trLower(brand.description).includes(needle) ||
+        trLower(brand.discount_info).includes(needle) ||
+        trLower(brand.address).includes(needle) ||
+        trLower(brand.category).includes(needle);
+      const matchesCategory = categoryFilter === "all" || brand.category === categoryFilter;
+      return matchesSearch && matchesCategory;
+    });
+  }, [brands, searchQuery, categoryFilter]);
 
   const categoryColors: Record<string, string> = {
     "Yeme-İçme": "bg-orange-100 text-orange-800 border-orange-200",
@@ -159,7 +188,7 @@ export default function BrandsPage() {
 
             {/* Info Card */}
             {isDernekUyesi && myQR && (
-              <Card className="mb-8 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border-primary/20">
+              <Card className="mb-6 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border-primary/20">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <div className="bg-primary/10 p-3 rounded-full">
@@ -178,6 +207,36 @@ export default function BrandsPage() {
                   </div>
                 </CardContent>
               </Card>
+            )}
+
+            {/* Search & Category Filters */}
+            {brands.length > 0 && (
+              <div className="mb-6 flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    placeholder="Marka, indirim, kategori veya konum ara..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+                {categories.length > 0 && (
+                  <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger className="w-full sm:w-[220px]" aria-label="Kategoriye göre filtrele">
+                      <SelectValue placeholder="Tüm kategoriler" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tüm kategoriler ({brands.length})</SelectItem>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
             )}
 
             {/* Brands Grid */}
@@ -202,9 +261,27 @@ export default function BrandsPage() {
                   )}
                 </CardContent>
               </Card>
+            ) : filteredBrands.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center space-y-3">
+                  <Tag className="h-10 w-10 mx-auto text-muted-foreground" />
+                  <p className="text-muted-foreground">Aramanıza uygun anlaşmalı marka bulunamadı.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setCategoryFilter("all");
+                    }}
+                  >
+                    Filtreleri Temizle
+                  </Button>
+                </CardContent>
+              </Card>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {brands.map((brand) => (
+                {filteredBrands.map((brand) => (
                   <Card key={brand.id} className="hover:shadow-lg transition-all duration-300 overflow-hidden group">
                     {/* Brand Logo */}
                     {brand.logo_url && (
@@ -212,6 +289,7 @@ export default function BrandsPage() {
                         <img
                           src={brand.logo_url}
                           alt={brand.name}
+                          loading="lazy"
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>

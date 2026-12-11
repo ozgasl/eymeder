@@ -21,12 +21,24 @@ import type { FonzipEvent } from "@/lib/fonzipClient";
 import { ShareEventButton } from "@/components/ShareEventButton";
 import { Ticket } from "lucide-react";
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+function localCalendarParts(iso: string): { date: string; time: string } {
+  const d = new Date(iso);
+  return {
+    date: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
+    time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
+  };
+}
+
 export default function EventsPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [events, setEvents] = useState<any[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<any[]>([]);
+  const [pastEvents, setPastEvents] = useState<any[]>([]);
+  const [timeFilter, setTimeFilter] = useState<"upcoming" | "past">("upcoming");
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [fonzipEvents, setFonzipEvents] = useState<FonzipEvent[]>([]);
 
@@ -43,11 +55,19 @@ export default function EventsPage() {
   };
 
   const loadEvents = async () => {
-    const { data, error } = await eventService.getUpcomingEvents();
-    if (!error && data) {
-      setEvents(data);
+    const [upcomingRes, pastRes] = await Promise.all([
+      eventService.getUpcomingEvents(50),
+      eventService.getPastEvents(50),
+    ]);
+    if (!upcomingRes.error && upcomingRes.data) {
+      setUpcomingEvents(upcomingRes.data);
+    }
+    if (!pastRes.error && pastRes.data) {
+      setPastEvents(pastRes.data);
     }
   };
+
+  const events = timeFilter === "upcoming" ? upcomingEvents : pastEvents;
 
   const loadFonzipEvents = async () => {
     try {
@@ -71,7 +91,7 @@ export default function EventsPage() {
     <>
       <SEO 
         title="Etkinlikler - Mezunlar Derneği"
-        description="Yaklaşan mezun etkinlikleri"
+        description="Yaklaşan ve geçmiş mezun etkinlikleri"
       />
       
       <div className="min-h-screen bg-background">
@@ -83,7 +103,7 @@ export default function EventsPage() {
             <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h1 className="text-3xl font-heading font-bold">Etkinlikler</h1>
-                <p className="text-muted-foreground mt-1">Yaklaşan mezun buluşmaları ve etkinlikler</p>
+                <p className="text-muted-foreground mt-1">Yaklaşan mezun buluşmaları ve geçmiş etkinlik arşivi</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 {/* View Toggle */}
@@ -149,7 +169,7 @@ export default function EventsPage() {
               <div className="mb-8">
                 <h2 className="text-lg font-heading font-semibold mb-3 flex items-center gap-2">
                   <Ticket className="h-5 w-5 text-purple-600" aria-hidden="true" />
-                  Fonzip'teki Güncel Etkinlikler
+                  Fonzip&apos;teki Güncel Etkinlikler
                 </h2>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {fonzipEvents.map((event) => (
@@ -181,12 +201,36 @@ export default function EventsPage() {
               </div>
             )}
 
+            {/* Upcoming vs Past Archive Toggle */}
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant={timeFilter === "upcoming" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTimeFilter("upcoming")}
+              >
+                Yaklaşanlar ({upcomingEvents.length})
+              </Button>
+              <Button
+                type="button"
+                variant={timeFilter === "past" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTimeFilter("past")}
+              >
+                Geçmiş Etkinlikler ({pastEvents.length})
+              </Button>
+            </div>
+
             {events.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">
                   <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">Yaklaşan etkinlik bulunmuyor</p>
-                  {user && (
+                  <p className="text-muted-foreground">
+                    {timeFilter === "upcoming"
+                      ? "Yaklaşan etkinlik bulunmuyor"
+                      : "Geçmiş etkinlik kaydı bulunmuyor"}
+                  </p>
+                  {user && timeFilter === "upcoming" && (
                     <Button asChild className="mt-4">
                       <Link href="/events/create">İlk Etkinliği Oluştur</Link>
                     </Button>
@@ -408,8 +452,7 @@ export default function EventsPage() {
                                   title: event.title,
                                   description: event.description,
                                   location: event.location,
-                                  date: new Date(event.event_date).toISOString().split("T")[0],
-                                  time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
+                                  ...localCalendarParts(event.event_date),
                                 });
                                 window.open(url, "_blank", "noopener,noreferrer");
                               }}
@@ -422,8 +465,7 @@ export default function EventsPage() {
                                   title: event.title,
                                   description: event.description,
                                   location: event.location,
-                                  date: new Date(event.event_date).toISOString().split("T")[0],
-                                  time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
+                                  ...localCalendarParts(event.event_date),
                                 });
                                 downloadICS(icsContent, `${event.title}.ics`);
                               }}
@@ -436,8 +478,7 @@ export default function EventsPage() {
                                   title: event.title,
                                   description: event.description,
                                   location: event.location,
-                                  date: new Date(event.event_date).toISOString().split("T")[0],
-                                  time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
+                                  ...localCalendarParts(event.event_date),
                                 });
                                 window.open(url, "_blank", "noopener,noreferrer");
                               }}
@@ -450,8 +491,7 @@ export default function EventsPage() {
                                   title: event.title,
                                   description: event.description,
                                   location: event.location,
-                                  date: new Date(event.event_date).toISOString().split("T")[0],
-                                  time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
+                                  ...localCalendarParts(event.event_date),
                                 });
                                 downloadICS(icsContent, `${event.title}.ics`);
                               }}

@@ -45,6 +45,10 @@ export interface CallbackResult {
   outcome: PaymentOutcome;
   reference: string | null;
   raw: unknown;
+  // Optional: amount/currency reported by the provider. When present, the
+  // callback rejects "paid" deliveries that do not match the order total.
+  paidAmount?: number | null;
+  currency?: string | null;
 }
 
 export interface PaymentProvider {

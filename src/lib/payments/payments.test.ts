@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getProvider, listEnabledProviders } from "./registry";
 import { getBankDetails, bankTransferProvider } from "./bankTransfer";
-import { buildEventRow, isUniqueViolation, planOrderUpdate } from "./callbackLogic";
+import { buildEventRow, isUniqueViolation, planOrderUpdate, validatePaidAmount } from "./callbackLogic";
 
 describe("registry", () => {
   it("enables only bank_transfer", () => {
@@ -89,5 +89,23 @@ describe("callback logic", () => {
       event_type: "paid",
       payload: { a: 1 },
     });
+  });
+});
+
+describe("validatePaidAmount", () => {
+  it("allows callbacks without a reported amount", () => {
+    expect(validatePaidAmount(100, { outcome: "paid" })).toBeNull();
+  });
+  it("allows matching amount and currency (numeric strings too)", () => {
+    expect(validatePaidAmount("150.00", { outcome: "paid", paidAmount: 150, currency: "try" })).toBeNull();
+  });
+  it("rejects amount mismatch", () => {
+    expect(validatePaidAmount(150, { outcome: "paid", paidAmount: 1 })).toBe("amount_mismatch");
+  });
+  it("rejects currency mismatch", () => {
+    expect(validatePaidAmount(150, { outcome: "paid", paidAmount: 150, currency: "USD" })).toBe("currency_mismatch");
+  });
+  it("ignores non-paid outcomes", () => {
+    expect(validatePaidAmount(150, { outcome: "failed", paidAmount: 1 })).toBeNull();
   });
 });

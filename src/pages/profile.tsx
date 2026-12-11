@@ -26,6 +26,7 @@ import { TURKISH_CITIES, canonicalTurkishCity } from "@/lib/turkishCities";
 import { MembershipStatusCard } from "@/components/MembershipStatusCard";
 import { EmailPrefsCard } from "@/components/committees/EmailPrefsCard";
 import { MyOrdersCard } from "@/components/MyOrdersCard";
+import { PrivacyDataCard } from "@/components/PrivacyDataCard";
 
 interface UniversityEntry {
   university: string;
@@ -730,6 +731,7 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
           <MyOrdersCard />
+          <PrivacyDataCard />
         </main>
       </div>
     </>

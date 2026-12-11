@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { SEO } from "@/components/SEO";
@@ -6,15 +6,32 @@ import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { mentorshipService } from "@/services/mentorshipService";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mail, Phone, Linkedin, Twitter, Instagram, Facebook, MapPin, Copy } from "lucide-react";
+import {
+  Loader2,
+  Mail,
+  Phone,
+  Linkedin,
+  Twitter,
+  Instagram,
+  Facebook,
+  MapPin,
+  Copy,
+  Search,
+  MessageSquare,
+  CheckCircle2,
+} from "lucide-react";
 import { getSocialHandle } from "@/lib/socialLinks";
+
+const trLower = (s: string | null | undefined) => (s ?? "").toLocaleLowerCase("tr-TR");
 
 export default function MentorshipPage() {
   const router = useRouter();
@@ -23,6 +40,9 @@ export default function MentorshipPage() {
   const [dataLoading, setDataLoading] = useState(true);
   const [mentors, setMentors] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [areaFilter, setAreaFilter] = useState("all");
+  const [selectedMentor, setSelectedMentor] = useState<any | null>(null);
   const [message, setMessage] = useState("");
   const [requesting, setRequesting] = useState(false);
 
@@ -46,16 +66,83 @@ export default function MentorshipPage() {
     }
   };
 
-  const handleRequestMentorship = async (mentorId: string) => {
-    if (!message.trim()) return;
+  const myMentors = useMemo(
+    () => requests.filter((r) => r.mentee_id === user?.id),
+    [requests, user?.id]
+  );
+  const myMentees = useMemo(
+    () => requests.filter((r) => r.mentor_id === user?.id),
+    [requests, user?.id]
+  );
+
+  // Map mentor_id -> active request status ("pending" | "accepted") to prevent duplicates
+  const activeRequestByMentor = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of myMentors) {
+      if (r.status === "pending" || r.status === "accepted") {
+        map.set(r.mentor_id, r.status);
+      }
+    }
+    return map;
+  }, [myMentors]);
+
+  const availableMentors = useMemo(
+    () => mentors.filter((m) => m.id !== user?.id),
+    [mentors, user?.id]
+  );
+
+  const uniqueAreas = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of availableMentors) {
+      for (const area of m.mentorship_areas || []) {
+        const clean = String(area).trim();
+        if (clean) set.add(clean);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "tr"));
+  }, [availableMentors]);
+
+  const filteredMentors = useMemo(() => {
+    const needle = trLower(searchQuery).trim();
+    const areaNeedle = trLower(areaFilter);
+
+    return availableMentors.filter((m) => {
+      const matchesSearch =
+        !needle ||
+        trLower(m.full_name).includes(needle) ||
+        trLower(m.profession).includes(needle) ||
+        trLower(m.company).includes(needle) ||
+        trLower(m.mentor_bio).includes(needle) ||
+        (m.mentorship_areas || []).some((a: string) => trLower(a).includes(needle));
+
+      const matchesArea =
+        areaFilter === "all" ||
+        (m.mentorship_areas || []).some((a: string) => trLower(a) === areaNeedle);
+
+      return matchesSearch && matchesArea;
+    });
+  }, [availableMentors, searchQuery, areaFilter]);
+
+  const handleRequestMentorship = async () => {
+    if (!selectedMentor || !message.trim()) return;
+    if (activeRequestByMentor.has(selectedMentor.id)) {
+      toast({
+        title: "Aktif talep mevcut",
+        description: "Bu mentora zaten aktif bir talebiniz bulunuyor.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setRequesting(true);
 
-    const { error } = await mentorshipService.requestMentorship(mentorId, message);
+    const { error } = await mentorshipService.requestMentorship(selectedMentor.id, message.trim());
     if (error) {
       toast({ title: "Hata", description: "Talep gönderilemedi", variant: "destructive" });
     } else {
       toast({ title: "Başarılı", description: "Mentorluk talebi gönderildi" });
       setMessage("");
+      setSelectedMentor(null);
       await loadRequests();
     }
     setRequesting(false);
@@ -130,13 +217,15 @@ export default function MentorshipPage() {
             {(person.city || person.country) && (
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
-                {person.city}{person.country && `, ${person.country}`}
+                {[person.city, person.country].filter(Boolean).join(", ")}
               </div>
             )}
           </div>
 
           {person.bio && (
-            <blockquote className="w-full rounded-lg bg-muted/50 p-4 text-center text-sm italic">"{person.bio}"</blockquote>
+            <blockquote className="w-full rounded-lg bg-muted/50 p-4 text-center text-sm italic">
+              &ldquo;{person.bio}&rdquo;
+            </blockquote>
           )}
 
           {(person.email || person.phone || person.linkedin_url || person.twitter_url || person.instagram_url || person.facebook_url) && (
@@ -159,9 +248,6 @@ export default function MentorshipPage() {
     return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
   }
 
-  const myMentors = requests.filter(r => r.mentee_id === user?.id);
-  const myMentees = requests.filter(r => r.mentor_id === user?.id);
-
   return (
     <>
       <SEO title="Mentorluk - Mezunlar Derneği" description="Mentor/mentee eşleştirme sistemi" />
@@ -178,62 +264,125 @@ export default function MentorshipPage() {
 
           <Tabs defaultValue="find-mentor" className="space-y-6">
             <TabsList className="h-auto flex-wrap justify-start">
-              <TabsTrigger value="find-mentor">Mentor Bul</TabsTrigger>
+              <TabsTrigger value="find-mentor">Mentor Bul ({availableMentors.length})</TabsTrigger>
               <TabsTrigger value="my-mentors">Mentorlarım ({myMentors.length})</TabsTrigger>
               <TabsTrigger value="my-mentees">Menteelerim ({myMentees.length})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="find-mentor" className="space-y-4">
-              {mentors.length === 0 ? (
-                <Card><CardContent className="py-12 text-center text-muted-foreground">Henüz mentor bulunmuyor.</CardContent></Card>
+              {availableMentors.length > 0 && (
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      placeholder="İsim, meslek, şirket veya uzmanlık alanı ara..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  {uniqueAreas.length > 0 && (
+                    <Select value={areaFilter} onValueChange={setAreaFilter}>
+                      <SelectTrigger className="w-full sm:w-[240px]" aria-label="Uzmanlık alanına göre filtrele">
+                        <SelectValue placeholder="Tüm uzmanlık alanları" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Tüm uzmanlık alanları</SelectItem>
+                        {uniqueAreas.map((area) => (
+                          <SelectItem key={area} value={area}>
+                            {area}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              )}
+
+              {filteredMentors.length === 0 ? (
+                <Card>
+                  <CardContent className="py-12 text-center text-muted-foreground space-y-3">
+                    <p>
+                      {availableMentors.length === 0
+                        ? "Henüz mentor bulunmuyor."
+                        : "Filtrelere uygun mentor bulunamadı."}
+                    </p>
+                    {(searchQuery || areaFilter !== "all") && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setAreaFilter("all");
+                        }}
+                      >
+                        Filtreleri Temizle
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
               ) : (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {mentors.filter(m => m.id !== user?.id).map((mentor) => (
-                    <Card key={mentor.id}>
-                      <CardHeader className="text-center">
-                        <Avatar className="h-20 w-20 mx-auto mb-4">
-                          <AvatarImage src={mentor.avatar_url} />
-                          <AvatarFallback className="text-xl bg-primary text-primary-foreground">{mentor.full_name?.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <CardTitle>{mentor.full_name}</CardTitle>
-                        <CardDescription>{mentor.profession} at {mentor.company}</CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <p className="text-sm text-muted-foreground line-clamp-3">{mentor.mentor_bio || "Biyografi eklenmemiş."}</p>
-                        {mentor.mentorship_areas && mentor.mentorship_areas.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            {mentor.mentorship_areas.map((area: string, i: number) => (
-                              <Badge key={i} variant="secondary" className="text-xs">{area}</Badge>
-                            ))}
-                          </div>
-                        )}
-                        {isDernekUyesi ? (
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button className="w-full">Mentorluk Talep Et</Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                              <DialogHeader>
-                                <DialogTitle>Mentorluk Talebi</DialogTitle>
-                                <DialogDescription>{mentor.full_name} isimli mezunumuza mentorluk talebi gönderiyorsunuz.</DialogDescription>
-                              </DialogHeader>
-                              <div className="space-y-4 pt-4">
-                                <Textarea placeholder="Neden bu mentordan destek almak istiyorsunuz? Hedefleriniz neler?" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} />
-                                <Button className="w-full" onClick={() => handleRequestMentorship(mentor.id)} disabled={requesting || !message.trim()}>
-                                  {requesting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                  Talebi Gönder
-                                </Button>
+                  {filteredMentors.map((mentor) => {
+                    const existingStatus = activeRequestByMentor.get(mentor.id);
+                    return (
+                      <Card key={mentor.id} className="flex flex-col">
+                        <CardHeader className="text-center">
+                          <Avatar className="h-20 w-20 mx-auto mb-4">
+                            <AvatarImage src={mentor.avatar_url} />
+                            <AvatarFallback className="text-xl bg-primary text-primary-foreground">
+                              {mentor.full_name?.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <CardTitle>{mentor.full_name}</CardTitle>
+                          {(mentor.profession || mentor.company) && (
+                            <CardDescription>
+                              {[mentor.profession, mentor.company].filter(Boolean).join(" · ")}
+                            </CardDescription>
+                          )}
+                        </CardHeader>
+                        <CardContent className="space-y-4 flex-1 flex flex-col justify-between">
+                          <div className="space-y-4">
+                            <p className="text-sm text-muted-foreground line-clamp-3">
+                              {mentor.mentor_bio || "Biyografi eklenmemiş."}
+                            </p>
+                            {mentor.mentorship_areas && mentor.mentorship_areas.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {mentor.mentorship_areas.map((area: string, i: number) => (
+                                  <Badge key={i} variant="secondary" className="text-xs">
+                                    {area}
+                                  </Badge>
+                                ))}
                               </div>
-                            </DialogContent>
-                          </Dialog>
-                        ) : (
-                          <Button className="h-auto w-full whitespace-normal py-2 text-center" variant="outline" asChild>
-                            <Link href="/fonzip-signup">Dernek Üyesi Ol, Mentorluk Talep Et</Link>
-                          </Button>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ))}
+                            )}
+                          </div>
+                          {isDernekUyesi ? (
+                            existingStatus ? (
+                              <Button className="w-full" variant="secondary" disabled>
+                                {existingStatus === "accepted" ? "Mevcut Mentorunuz" : "Talep Gönderildi"}
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                className="w-full"
+                                onClick={() => {
+                                  setMessage("");
+                                  setSelectedMentor(mentor);
+                                }}
+                              >
+                                Mentorluk Talep Et
+                              </Button>
+                            )
+                          ) : (
+                            <Button className="h-auto w-full whitespace-normal py-2 text-center" variant="outline" asChild>
+                              <Link href="/fonzip-signup">Dernek Üyesi Ol, Mentorluk Talep Et</Link>
+                            </Button>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </TabsContent>
@@ -245,9 +394,9 @@ export default function MentorshipPage() {
                 <div className="grid gap-4">
                   {myMentors.map((request) => (
                     <Card key={request.id}>
-                      <CardContent className="flex items-center justify-between p-6">
+                      <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
                         {request.status === "accepted" && request.mentor ? (
-                          renderMatchedProfile(request.mentor, `${request.mentor.profession || ""}${request.mentor.company ? ` · ${request.mentor.company}` : ""}`)
+                          renderMatchedProfile(request.mentor, [request.mentor.profession, request.mentor.company].filter(Boolean).join(" · "))
                         ) : (
                           <div className="flex items-center gap-4">
                             <Avatar className="h-12 w-12">
@@ -259,12 +408,26 @@ export default function MentorshipPage() {
                             </div>
                           </div>
                         )}
-                        <p className="text-sm text-muted-foreground">
-                          Durum:{" "}
-                          <Badge variant={request.status === "accepted" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>
-                            {request.status === "accepted" ? "Kabul Edildi" : request.status === "rejected" ? "Reddedildi" : request.status === "completed" ? "Tamamlandı" : "Bekliyor"}
-                          </Badge>
-                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {request.status === "accepted" && isDernekUyesi && request.mentor_id && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5"
+                              onClick={() => router.push(`/messages?to=${request.mentor_id}`)}
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                              Mesaj Gönder
+                            </Button>
+                          )}
+                          <p className="text-sm text-muted-foreground">
+                            Durum:{" "}
+                            <Badge variant={request.status === "accepted" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>
+                              {request.status === "accepted" ? "Kabul Edildi" : request.status === "rejected" ? "Reddedildi" : request.status === "completed" ? "Tamamlandı" : "Bekliyor"}
+                            </Badge>
+                          </p>
+                        </div>
                       </CardContent>
                     </Card>
                   ))}
@@ -280,9 +443,9 @@ export default function MentorshipPage() {
                   {myMentees.map((request) => (
                     <Card key={request.id}>
                       <CardContent className="p-6 space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                           {request.status === "accepted" && request.mentee ? (
-                            renderMatchedProfile(request.mentee, `${request.mentee.department || ""}${request.mentee.graduation_year ? ` - ${request.mentee.graduation_year}` : ""}`)
+                            renderMatchedProfile(request.mentee, [request.mentee.department, request.mentee.graduation_year].filter(Boolean).join(" · "))
                           ) : (
                             <div className="flex items-center gap-4">
                               <Avatar className="h-12 w-12">
@@ -291,7 +454,9 @@ export default function MentorshipPage() {
                               </Avatar>
                               <div>
                                 <h3 className="font-medium">{request.mentee?.full_name}</h3>
-                                <p className="text-sm text-muted-foreground">{request.mentee?.department} - {request.mentee?.graduation_year}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {[request.mentee?.department, request.mentee?.graduation_year].filter(Boolean).join(" · ")}
+                                </p>
                               </div>
                             </div>
                           )}
@@ -309,6 +474,32 @@ export default function MentorshipPage() {
                             <Button className="flex-1" variant="destructive" onClick={() => handleUpdateStatus(request.id, "rejected")}>Reddet</Button>
                           </div>
                         )}
+                        {request.status === "accepted" && (
+                          <div className="flex flex-wrap gap-2">
+                            {isDernekUyesi && request.mentee_id && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="gap-1.5"
+                                onClick={() => router.push(`/messages?to=${request.mentee_id}`)}
+                              >
+                                <MessageSquare className="h-4 w-4" />
+                                Mesaj Gönder
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              className="gap-1.5"
+                              onClick={() => handleUpdateStatus(request.id, "completed")}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              Tamamlandı Olarak İşaretle
+                            </Button>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -318,6 +509,35 @@ export default function MentorshipPage() {
           </Tabs>
         </main>
       </div>
+
+      <Dialog open={!!selectedMentor} onOpenChange={(open) => !open && setSelectedMentor(null)}>
+        {selectedMentor && (
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Mentorluk Talebi</DialogTitle>
+              <DialogDescription>
+                {selectedMentor.full_name} isimli mezunumuza mentorluk talebi gönderiyorsunuz.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <Textarea
+                placeholder="Neden bu mentordan destek almak istiyorsunuz? Hedefleriniz neler?"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={4}
+              />
+              <Button
+                className="w-full"
+                onClick={handleRequestMentorship}
+                disabled={requesting || !message.trim()}
+              >
+                {requesting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Talebi Gönder
+              </Button>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </>
   );
 }

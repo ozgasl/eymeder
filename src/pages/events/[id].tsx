@@ -10,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { eventService } from "@/services/eventService";
-import { authService } from "@/services/authService";
+import { useAccessControl } from "@/hooks/useAccessControl";
 import { useToast } from "@/hooks/use-toast";
 import { ShareEventButton } from "@/components/ShareEventButton";
 import { eventLinkPreview, type LinkPreview } from "@/lib/eventShare";
-import { Loader2, Calendar, MapPin, Users, Check, X, HelpCircle } from "lucide-react";
+import { downloadCsv } from "@/lib/csvExport";
+import { Loader2, Calendar, MapPin, Users, Check, X, HelpCircle, Download } from "lucide-react";
 
 interface PageProps {
   /** Bağlantı önizlemesi; _document bunu sunucu HTML'indeki og: etiketlerine yazar. */
@@ -56,24 +57,19 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
   const router = useRouter();
   const { toast } = useToast();
   const { id } = router.query;
-  
-  const [user, setUser] = useState<any>(null);
+  const { user, isStaff } = useAccessControl({ redirectIfUnauthenticated: false });
+
   const [loading, setLoading] = useState(true);
   const [event, setEvent] = useState<any>(null);
   const [userRSVP, setUserRSVP] = useState<any>(null);
   const [rsvpLoading, setRsvpLoading] = useState(false);
 
   useEffect(() => {
-    if (id) {
-      checkAuth();
+    if (id && typeof id === "string") {
+      loadEvent();
     }
-  }, [id]);
-
-  const checkAuth = async () => {
-    const currentUser = await authService.getCurrentUser();
-    setUser(currentUser);
-    loadEvent();
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, user?.id]);
 
   const loadEvent = async () => {
     if (!id || typeof id !== "string") return;
@@ -309,9 +305,46 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
 
                 {attendees.length > 0 && (
                   <div>
-                    <h3 className="font-semibold mb-3">
-                      Katılımcılar ({attendingCount})
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <h3 className="font-semibold">
+                        Katılımcılar ({attendingCount})
+                      </h3>
+                      {(isStaff || (user && event.organizer_id === user.id)) && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="gap-2"
+                          onClick={() => {
+                            const statusLabel: Record<string, string> = {
+                              attending: "Katılıyor",
+                              maybe: "Belki",
+                              not_attending: "Katılmıyor",
+                            };
+                            const slug = String(event.title || "etkinlik")
+                              .toLocaleLowerCase("tr-TR")
+                              .replace(/[^a-z0-9ğüşıöç]+/gi, "-")
+                              .replace(/^-+|-+$/g, "")
+                              .slice(0, 40) || "etkinlik";
+                            downloadCsv(
+                              `katilimcilar-${slug}.csv`,
+                              ["Ad Soyad", "Katılım Durumu", "Dönem", "Meslek", "E-posta", "Telefon"],
+                              attendees.map((a: any) => [
+                                a.user?.full_name || "",
+                                statusLabel[a.status] || a.status || "",
+                                a.user?.graduation_year ?? "",
+                                a.user?.profession || "",
+                                a.user?.email || "",
+                                a.user?.phone || "",
+                              ])
+                            );
+                          }}
+                        >
+                          <Download className="h-4 w-4" />
+                          Katılımcıları CSV İndir ({attendees.length})
+                        </Button>
+                      )}
+                    </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {attendees
                         .filter((a: any) => a.status === "attending")
