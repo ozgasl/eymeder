@@ -29,6 +29,9 @@ import { CommitteesAdminTab } from "@/components/admin/CommitteesAdminTab";
 import { supabase } from "@/integrations/supabase/client";
 import { buildSocialUrl, getSocialHandle } from "@/lib/socialLinks";
 import { safeHttpUrl } from "@/lib/safeUrl";
+import { downloadCsv } from "@/lib/csvExport";
+import { computeMemberStats, memberCsvRows, MEMBER_CSV_HEADERS } from "@/lib/memberStats";
+import { StatTile } from "@/components/StatTile";
 import { 
   Users, 
   Calendar, 
@@ -58,7 +61,11 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
-  Network
+  Network,
+  Download,
+  UserCheck,
+  TrendingUp,
+  ClipboardCheck
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getBrandMapsLink } from "@/lib/brandLocation";
@@ -115,6 +122,7 @@ export default function AdminPage() {
     userSort.key,
     userSort.direction
   );
+  const memberStats = computeMemberStats(users, orders);
 
   const toggleUserSort = (key: UserSortKey) =>
     setUserSort((prev) =>
@@ -579,6 +587,20 @@ export default function AdminPage() {
               <h1 className="text-3xl font-heading font-bold">Admin Panel</h1>
             </div>
 
+            {/* GENEL BAKIŞ */}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Genel bakış">
+              <StatTile icon={Users} tone="bg-blue-100 text-blue-600" value={String(memberStats.total)} label="Toplam Kullanıcı" />
+              <StatTile
+                icon={UserCheck}
+                tone="bg-emerald-100 text-emerald-600"
+                value={`${memberStats.dernekUyesi} (%${memberStats.dernekUyesiRatio})`}
+                label="Dernek Üyesi"
+              />
+              <StatTile icon={TrendingUp} tone="bg-violet-100 text-violet-600" value={String(memberStats.newLast30Days)} label="Son 30 Günde Yeni" />
+              <StatTile icon={ClipboardCheck} tone="bg-amber-100 text-amber-600" value={`%${memberStats.profileCompleteness}`} label="Ort. Profil Doluluğu" />
+              <StatTile icon={ShoppingCart} tone="bg-rose-100 text-rose-600" value={String(memberStats.pendingOrders)} label="Bekleyen Sipariş" />
+            </div>
+
             {/* SEKMELER */}
             <Tabs defaultValue="users" className="space-y-6">
               <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-5">
@@ -650,10 +672,28 @@ export default function AdminPage() {
                 <FonzipNameCheckCard />
                 <Card>
                   <CardHeader>
-                    <CardTitle>
-                      Sistemdeki Kullanıcılar (
-                      {isUserFilterActive ? `${visibleUsers.length} / ${users.length}` : users.length})
-                    </CardTitle>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <CardTitle>
+                        Sistemdeki Kullanıcılar (
+                        {isUserFilterActive ? `${visibleUsers.length} / ${users.length}` : users.length})
+                      </CardTitle>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        disabled={visibleUsers.length === 0}
+                        onClick={() =>
+                          downloadCsv(
+                            `eymeder-uyeler-${new Date().toISOString().slice(0, 10)}.csv`,
+                            MEMBER_CSV_HEADERS,
+                            memberCsvRows(visibleUsers)
+                          )
+                        }
+                      >
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                        {isUserFilterActive ? "Filtrelenenleri CSV İndir" : "Üyeleri CSV İndir"}
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-wrap items-center gap-3 mb-4">
