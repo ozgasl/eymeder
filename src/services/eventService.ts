@@ -60,22 +60,84 @@ export const eventService = {
   },
 
   async getEventById(eventId: string) {
-    const { data, error } = await supabase
+    const withCheckIn = await supabase
       .from("events")
       .select(`
         *,
         organizer:member_profiles!events_organizer_id_fkey(id, full_name, avatar_url),
         event_attendees(
           id,
+          user_id,
           status,
           created_at,
+          checked_in_at,
           user:member_profiles!event_attendees_user_id_fkey(id, full_name, avatar_url, graduation_year, profession, email, phone)
         )
       `)
       .eq("id", eventId)
       .single();
 
-    return { data, error };
+    // Pre-migration safety: if `checked_in_at` is not yet live on DB during deploy window, fall back cleanly.
+    if (withCheckIn.error && String(withCheckIn.error.message || "").includes("checked_in_at")) {
+      const legacy = await supabase
+        .from("events")
+        .select(`
+          *,
+          organizer:member_profiles!events_organizer_id_fkey(id, full_name, avatar_url),
+          event_attendees(
+            id,
+            user_id,
+            status,
+            created_at,
+            user:member_profiles!event_attendees_user_id_fkey(id, full_name, avatar_url, graduation_year, profession, email, phone)
+          )
+        `)
+        .eq("id", eventId)
+        .single();
+      return { data: legacy.data, error: legacy.error };
+    }
+
+    return { data: withCheckIn.data, error: withCheckIn.error };
+  },
+
+  async canManageEventCheckIn(userId: string, eventId: string): Promise<boolean> {
+    const { data, error } = await supabase.rpc("can_manage_event_checkin", {
+      p_user_id: userId,
+      p_event_id: eventId,
+    });
+    if (error) return false;
+    return Boolean(data);
+  },
+
+  async checkInAttendee(params: {
+    eventId: string;
+    qrToken?: string | null;
+    attendeeUserId?: string | null;
+    undo?: boolean;
+  }): Promise<{
+    ok: boolean;
+    code?: string;
+    error?: string;
+    already_checked_in?: boolean;
+    walk_in?: boolean;
+    user_id?: string;
+    full_name?: string;
+    graduation_year?: number | null;
+    checked_in_at?: string | null;
+  }> {
+    const { data, error } = await supabase.rpc("check_in_event_attendee", {
+      p_event_id: params.eventId,
+      p_qr_token: params.qrToken ?? null,
+      p_attendee_user_id: params.attendeeUserId ?? null,
+      p_undo: params.undo ?? false,
+    });
+    if (error) {
+      return { ok: false, error: error.message || "Giriş işlemi başarısız oldu." };
+    }
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      return data as any;
+    }
+    return { ok: false, error: "Beklenmeyen sunucu yanıtı." };
   },
 
   // Create event

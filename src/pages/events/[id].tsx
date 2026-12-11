@@ -13,9 +13,11 @@ import { eventService } from "@/services/eventService";
 import { useAccessControl } from "@/hooks/useAccessControl";
 import { useToast } from "@/hooks/use-toast";
 import { ShareEventButton } from "@/components/ShareEventButton";
+import { EventTicketDialog } from "@/components/events/EventTicketDialog";
+import { EventCheckInPanel } from "@/components/events/EventCheckInPanel";
 import { eventLinkPreview, type LinkPreview } from "@/lib/eventShare";
 import { downloadCsv } from "@/lib/csvExport";
-import { Loader2, Calendar, MapPin, Users, Check, X, HelpCircle, Download } from "lucide-react";
+import { Loader2, Calendar, MapPin, Users, Check, X, HelpCircle, Download, CheckCircle2 } from "lucide-react";
 
 interface PageProps {
   /** Bağlantı önizlemesi; _document bunu sunucu HTML'indeki og: etiketlerine yazar. */
@@ -63,6 +65,7 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
   const [event, setEvent] = useState<any>(null);
   const [userRSVP, setUserRSVP] = useState<any>(null);
   const [rsvpLoading, setRsvpLoading] = useState(false);
+  const [rpcCanManageCheckIn, setRpcCanManageCheckIn] = useState(false);
 
   useEffect(() => {
     if (id && typeof id === "string") {
@@ -78,6 +81,11 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
     if (!error && data) {
       setEvent(data);
       loadUserRSVP(id);
+      if (user?.id) {
+        eventService.canManageEventCheckIn(user.id, id).then(setRpcCanManageCheckIn);
+      } else {
+        setRpcCanManageCheckIn(false);
+      }
     }
     setLoading(false);
   };
@@ -183,6 +191,9 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
 
   const attendees = event.event_attendees || [];
   const attendingCount = attendees.filter((a: any) => a.status === "attending").length;
+  const canManageEvent = Boolean(
+    isStaff || (user && event.organizer_id === user.id) || rpcCanManageCheckIn
+  );
 
   return (
     <>
@@ -227,11 +238,13 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
                           {event.location}
                         </div>
                       )}
-                      <div className="flex items-center gap-2">
-                        <Users className="h-4 w-4" />
-                        {attendingCount} katılımcı
-                        {event.capacity && ` / ${event.capacity}`}
-                      </div>
+                      {user && (
+                        <div className="flex items-center gap-2">
+                          <Users className="h-4 w-4" />
+                          {attendingCount} katılımcı
+                          {event.capacity && ` / ${event.capacity}`}
+                        </div>
+                      )}
                     </div>
                   </div>
                   {/* Onay bekleyen etkinlik başkalarına görünmez; paylaşılan bağlantı boş açılırdı. */}
@@ -262,6 +275,26 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
                         {userRSVP.status === "maybe" && "Belki"}
                         {userRSVP.status === "not_attending" && "Katılamıyorum"}
                       </Badge>
+                      {userRSVP.checked_in_at && (
+                        <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600 text-white">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                          Giriş Yapıldı (
+                          {new Date(userRSVP.checked_in_at).toLocaleTimeString("tr-TR", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          )
+                        </Badge>
+                      )}
+                      {userRSVP.status === "attending" && (
+                        <EventTicketDialog
+                          eventId={event.id}
+                          eventTitle={event.title}
+                          eventDate={event.event_date}
+                          eventLocation={event.location}
+                          checkedInAt={userRSVP.checked_in_at}
+                        />
+                      )}
                       <Button 
                         variant="ghost" 
                         size="sm"
@@ -309,7 +342,7 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
                       <h3 className="font-semibold">
                         Katılımcılar ({attendingCount})
                       </h3>
-                      {(isStaff || (user && event.organizer_id === user.id)) && (
+                      {canManageEvent && (
                         <Button
                           type="button"
                           variant="outline"
@@ -328,10 +361,23 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
                               .slice(0, 40) || "etkinlik";
                             downloadCsv(
                               `katilimcilar-${slug}.csv`,
-                              ["Ad Soyad", "Katılım Durumu", "Dönem", "Meslek", "E-posta", "Telefon"],
+                              [
+                                "Ad Soyad",
+                                "Katılım Durumu",
+                                "Giriş Durumu",
+                                "Giriş Saati",
+                                "Dönem",
+                                "Meslek",
+                                "E-posta",
+                                "Telefon",
+                              ],
                               attendees.map((a: any) => [
                                 a.user?.full_name || "",
                                 statusLabel[a.status] || a.status || "",
+                                a.checked_in_at ? "Giriş Yaptı" : "Giriş Yapmadı",
+                                a.checked_in_at
+                                  ? new Date(a.checked_in_at).toLocaleString("tr-TR")
+                                  : "",
                                 a.user?.graduation_year ?? "",
                                 a.user?.profession || "",
                                 a.user?.email || "",
@@ -351,17 +397,25 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
                         .map((attendee: any) => (
                           <div
                             key={attendee.id}
-                            className="flex items-center gap-3 p-3 rounded-lg border"
+                            className="flex items-center justify-between gap-3 p-3 rounded-lg border"
                           >
-                            <Avatar className="h-10 w-10">
-                              <AvatarImage src={attendee.user?.avatar_url} />
-                              <AvatarFallback className="bg-primary text-primary-foreground">
-                                {attendee.user?.full_name?.charAt(0).toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="font-medium">{attendee.user?.full_name}</p>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <Avatar className="h-10 w-10">
+                                <AvatarImage src={attendee.user?.avatar_url} />
+                                <AvatarFallback className="bg-primary text-primary-foreground">
+                                  {attendee.user?.full_name?.charAt(0).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="min-w-0">
+                                <p className="font-medium truncate">{attendee.user?.full_name}</p>
+                              </div>
                             </div>
+                            {canManageEvent && attendee.checked_in_at && (
+                              <Badge variant="outline" className="gap-1 border-emerald-500 text-emerald-700 dark:text-emerald-400 shrink-0">
+                                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                Giriş Yaptı
+                              </Badge>
+                            )}
                           </div>
                         ))}
                     </div>
@@ -369,6 +423,14 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
                 )}
               </CardContent>
             </Card>
+
+            {canManageEvent && (
+              <EventCheckInPanel
+                eventId={event.id}
+                attendees={attendees}
+                onUpdated={loadEvent}
+              />
+            )}
           </div>
         </main>
       </div>

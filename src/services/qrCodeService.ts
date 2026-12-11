@@ -10,9 +10,8 @@ export const qrCodeService = {
       .from("user_qr_codes")
       .select("*")
       .eq("user_id", userId)
-      .single();
+      .maybeSingle();
 
-    console.log("getUserQRCode:", { data, error });
     return { data, error };
   },
 
