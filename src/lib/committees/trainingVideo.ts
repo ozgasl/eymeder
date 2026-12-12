@@ -2,8 +2,15 @@
 // Başlangıç saniyeleri sahne parçalarının gerçek sürelerinden hesaplandı;
 // video yeniden üretilirse bunlar da güncellenmeli.
 
-export const TRAINING_VIDEO_SRC = "/videos/komite-egitim.mp4";
-export const TRAINING_VIDEO_POSTER = "/videos/komite-egitim-poster.jpg";
+const SUPABASE_MEDIA_BASE =
+  "https://hphimagmntysakwhwdss.supabase.co/storage/v1/object/public/media/committees";
+
+export const TRAINING_VIDEO_SRC =
+  process.env.NEXT_PUBLIC_TRAINING_VIDEO_URL ||
+  `${SUPABASE_MEDIA_BASE}/komite-egitim.mp4`;
+export const TRAINING_VIDEO_POSTER =
+  process.env.NEXT_PUBLIC_TRAINING_VIDEO_POSTER_URL ||
+  `${SUPABASE_MEDIA_BASE}/komite-egitim-poster.jpg`;
 
 export interface TrainingChapter {
   start: number;

@@ -767,6 +767,11 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### Faz 4.7 — Eğitim videosu Supabase Storage'a taşındı
+- `komite-egitim.mp4` (28 MB) ve `komite-egitim-poster.jpg` Supabase Storage `media/committees/` altına yüklendi (herkese açık, HTTP 200 doğrulandı) ve repodaki `public/videos/` kaldırıldı.
+- `src/lib/committees/trainingVideo.ts`: `NEXT_PUBLIC_TRAINING_VIDEO_URL` / `NEXT_PUBLIC_TRAINING_VIDEO_POSTER_URL` ile özelleştirilebilir, varsayılanı Supabase Storage public URL'i.
+
+
 ### Faz 4.6 — strictNullChecks etkinleştirildi
 - `tsconfig.json`'da `strictNullChecks: true` açıldı.
 - 15 null-güvenliği hatası giderildi: `fonzipRecheck.ts` (`email: string | null`), `profileService.ts` (`normalizeProfile` / `normalizeUniversity` + `filter` tip korumaları), `messages.tsx` (`created_at` null yedeği), `groups/create.tsx` ve `jobs/create.tsx` (`!data` kontrolü), `verify-code.ts` (`profileError: unknown`).
