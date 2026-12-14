@@ -1,10 +1,41 @@
 import { supabase } from "@/integrations/supabase/client";
+import {
+  buildObjectPath,
+  describeStorageFailure,
+  GALLERY_PHOTO_UPLOAD,
+  validateUpload,
+} from "@/lib/fileUpload";
 
 export const newsService = {
+  async uploadCoverImage(file: File): Promise<{ url: string | null; error: Error | null }> {
+    const { data: user } = await supabase.auth.getUser();
+    if (!user.user) return { url: null, error: new Error("Kullanıcı oturumu bulunamadı") };
+
+    const validation = validateUpload(file, GALLERY_PHOTO_UPLOAD);
+    if (!validation.ok) {
+      return { url: null, error: new Error(validation.message) };
+    }
+
+    const path = buildObjectPath(user.user.id, file.type, GALLERY_PHOTO_UPLOAD);
+    const { error: uploadError } = await supabase.storage
+      .from(GALLERY_PHOTO_UPLOAD.bucket)
+      .upload(path, file, { contentType: file.type });
+
+    if (uploadError) {
+      return { url: null, error: new Error(describeStorageFailure(GALLERY_PHOTO_UPLOAD.bucket, uploadError)) };
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from(GALLERY_PHOTO_UPLOAD.bucket)
+      .getPublicUrl(path);
+
+    return { url: publicUrl, error: null };
+  },
+
   async createNews(data: {
     title: string;
     content: string;
-    cover_image_url?: string;
+    cover_image_url?: string | null;
     published?: boolean;
   }) {
     const { data: user } = await supabase.auth.getUser();
@@ -36,7 +67,8 @@ export const newsService = {
     return { data, error };
   },
 
-  async getNewsById(id: string) {
+  async getNewsById(id: string, options: { incrementView?: boolean } = {}) {
+    const { incrementView = true } = options;
     const { data, error } = await supabase
       .from("news")
       .select(`
@@ -46,8 +78,7 @@ export const newsService = {
       .eq("id", id)
       .single();
 
-    // Increment view count
-    if (data) {
+    if (data && incrementView) {
       await supabase
         .from("news")
         .update({ views_count: (data.views_count || 0) + 1 })
@@ -60,12 +91,15 @@ export const newsService = {
   async updateNews(id: string, updates: {
     title?: string;
     content?: string;
-    cover_image_url?: string;
+    cover_image_url?: string | null;
     published?: boolean;
   }) {
     const { data, error } = await supabase
       .from("news")
-      .update(updates)
+      .update({
+        ...updates,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", id)
       .select()
       .single();

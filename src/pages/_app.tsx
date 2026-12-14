@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import "@/styles/globals.css";
 
 function isPublicPath(pathname: string): boolean {
-  if (pathname === "/news/create" || pathname === "/events/create") {
+  if (pathname === "/news/create" || pathname === "/news/[id]/edit" || pathname === "/events/create") {
     return false;
   }
   return (

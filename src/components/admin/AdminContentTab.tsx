@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ interface KindText {
   newLabel: string;
   newHref: string;
   viewHref: (id: string) => string;
+  editHref?: (id: string) => string;
   dateHead: string;
   ownerHead: string;
   visibleBadge: string;
@@ -61,6 +62,7 @@ const TEXT: Record<AdminContentKind, KindText> = {
     newLabel: "Yeni Haber",
     newHref: "/news/create",
     viewHref: (id) => `/news/${id}`,
+    editHref: (id) => `/news/${id}/edit`,
     dateHead: "Oluşturulma",
     ownerHead: "Yazar",
     visibleBadge: "Yayında",
@@ -211,6 +213,13 @@ export function AdminContentTab({ kind }: { kind: AdminContentKind }) {
                             <ExternalLink className="h-4 w-4" />
                           </Link>
                         </Button>
+                        {text.editHref && (
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href={text.editHref(item.id)} aria-label={`${item.title}: düzenle`}>
+                              <Pencil className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                        )}
                         <Button
                           variant="outline"
                           size="sm"

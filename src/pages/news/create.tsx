@@ -3,10 +3,7 @@ import { useRouter } from "next/router";
 import { SEO } from "@/components/SEO";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { NewsForm, type NewsFormValues } from "@/components/NewsForm";
 import { useToast } from "@/hooks/use-toast";
 import { newsService } from "@/services/newsService";
 import { useAccessControl } from "@/hooks/useAccessControl";
@@ -19,44 +16,30 @@ export default function CreateNewsPage() {
   const { loading, isStaff } = useAccessControl();
   const [creating, setCreating] = useState(false);
 
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [coverImage, setCoverImage] = useState("");
+  const handleSubmit = async (values: NewsFormValues) => {
+    setCreating(true);
+    const { data, error } = await newsService.createNews({
+      title: values.title,
+      content: values.content,
+      cover_image_url: values.cover_image_url || null,
+      published: values.published,
+    });
+    setCreating(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title || !content) {
+    if (error || !data) {
       toast({
         title: "Hata",
-        description: "Lütfen başlık ve içerik girin",
+        description: "Haber oluşturulamadı.",
         variant: "destructive",
       });
       return;
     }
 
-    setCreating(true);
-
-    const { data, error } = await newsService.createNews({
-      title,
-      content,
-      cover_image_url: coverImage || undefined,
+    toast({
+      title: "Başarılı",
+      description: values.published ? "Haber yayınlandı." : "Haber taslak olarak kaydedildi.",
     });
-
-    if (error) {
-      toast({
-        title: "Hata",
-        description: "Haber oluşturulamadı",
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Başarılı",
-        description: "Haber yayınlandı",
-      });
-      router.push("/news");
-    }
-
-    setCreating(false);
+    router.push(`/news/${data.id}`);
   };
 
   if (loading) {
@@ -94,51 +77,12 @@ export default function CreateNewsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="title">Başlık *</Label>
-                    <Input
-                      id="title"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Haber başlığı"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="cover">Kapak Görseli URL (opsiyonel)</Label>
-                    <Input
-                      id="cover"
-                      type="url"
-                      value={coverImage}
-                      onChange={(e) => setCoverImage(e.target.value)}
-                      placeholder="https://example.com/image.jpg"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="content">İçerik *</Label>
-                    <Textarea
-                      id="content"
-                      value={content}
-                      onChange={(e) => setContent(e.target.value)}
-                      placeholder="Haber içeriği..."
-                      rows={12}
-                      required
-                    />
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button type="submit" disabled={creating} className="flex-1">
-                      {creating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                      Yayınla
-                    </Button>
-                    <Button type="button" variant="outline" onClick={() => router.push("/news")}>
-                      İptal
-                    </Button>
-                  </div>
-                </form>
+                <NewsForm
+                  submitLabel="Yayınla"
+                  submitting={creating}
+                  onSubmit={handleSubmit}
+                  onCancel={() => router.push("/news")}
+                />
               </CardContent>
             </Card>
           </div>
