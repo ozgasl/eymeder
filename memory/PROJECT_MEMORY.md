@@ -767,6 +767,11 @@ davranışın aynısını alıyor: boş küme.
 
 ## Oturum günlüğü
 
+### Haber görselleri kırpma düzeltmesi ve haber düzenleme
+- `news.tsx` (`aspect-[4/3]` + `object-contain`) ve `news/[id].tsx` (`max-h-[75vh]` + `object-contain`): dikey/kare haber görsellerinin üstten ve alttan kırpılması giderildi.
+- Haber düzenleme: ortak `NewsForm` (kapak görseli `media` bucket'ına yükleme + URL + yayında/taslak anahtarı) ve `/news/[id]/edit` sayfası eklendi (`_app.tsx` `isPublicPath` dışında). `news.tsx`, `news/[id].tsx` ve `AdminContentTab.tsx` (Haberler sekmesi) üzerinden yetkili (yazar veya staff) düzenleyebilir/silebilir. `newsService.getNewsById` düzenleme yüklemesinde `incrementView: false` destekler. DB değişikliği yok (`own_update_news` / `staff_update_news` mevcut).
+
+
 ### Faz 4.7 — Eğitim videosu Supabase Storage'a taşındı
 - `komite-egitim.mp4` (28 MB) ve `komite-egitim-poster.jpg` Supabase Storage `media/committees/` altına yüklendi (herkese açık, HTTP 200 doğrulandı) ve repodaki `public/videos/` kaldırıldı.
 - `src/lib/committees/trainingVideo.ts`: `NEXT_PUBLIC_TRAINING_VIDEO_URL` / `NEXT_PUBLIC_TRAINING_VIDEO_POSTER_URL` ile özelleştirilebilir, varsayılanı Supabase Storage public URL'i.
