@@ -17,7 +17,7 @@ import { EventTicketDialog } from "@/components/events/EventTicketDialog";
 import { EventCheckInPanel } from "@/components/events/EventCheckInPanel";
 import { eventLinkPreview, type LinkPreview } from "@/lib/eventShare";
 import { downloadCsv } from "@/lib/csvExport";
-import { Loader2, Calendar, MapPin, Users, Check, X, HelpCircle, Download, CheckCircle2 } from "lucide-react";
+import { Loader2, Calendar, MapPin, Users, Check, X, HelpCircle, Download, CheckCircle2, Video } from "lucide-react";
 
 interface PageProps {
   /** Bağlantı önizlemesi; _document bunu sunucu HTML'indeki og: etiketlerine yazar. */
@@ -253,6 +253,31 @@ export default function EventDetailPage({ linkPreview }: PageProps) {
               </CardHeader>
 
               <CardContent className="space-y-6">
+                {event.online_url && (
+                  <div className="rounded-lg border bg-muted/40 p-4">
+                    <h3 className="font-semibold mb-2 flex items-center gap-2">
+                      <Video className="h-4 w-4" aria-hidden="true" />
+                      Çevrim İçi Katılım
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button asChild className="gap-2">
+                        <a href={event.online_url} target="_blank" rel="noopener noreferrer">
+                          <Video className="h-4 w-4" aria-hidden="true" />
+                          Toplantıya Katıl
+                        </a>
+                      </Button>
+                      <a
+                        href={event.online_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-sm text-primary hover:underline"
+                      >
+                        {event.online_url}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
                 {event.description && (
                   <div>
                     <h3 className="font-semibold mb-2">Açıklama</h3>

@@ -1295,6 +1295,7 @@ export type Database = {
           image_url: string | null
           is_approved: boolean | null
           location: string | null
+          online_url: string | null
           organizer_id: string | null
           title: string
           updated_at: string | null
@@ -1308,6 +1309,7 @@ export type Database = {
           image_url?: string | null
           is_approved?: boolean | null
           location?: string | null
+          online_url?: string | null
           organizer_id?: string | null
           title: string
           updated_at?: string | null
@@ -1321,6 +1323,7 @@ export type Database = {
           image_url?: string | null
           is_approved?: boolean | null
           location?: string | null
+          online_url?: string | null
           organizer_id?: string | null
           title?: string
           updated_at?: string | null

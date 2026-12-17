@@ -36,12 +36,14 @@ describe("eventFieldsFromActivity", () => {
       title: "Mezunlar Koşusu",
       event_date: "2026-12-20T07:00:00.000Z",
       location: "Belgrad Ormanı",
+      online_url: null,
     });
   });
 
   it("falls back to an online label and marks cancellation", () => {
     const f = eventFieldsFromActivity(act({ location: "  ", online_url: "https://meet.example/x", status: "iptal" }));
     expect(f.location).toBe("Çevrim içi");
+    expect(f.online_url).toBe("https://meet.example/x");
     expect(f.title).toBe("İPTAL: Mezunlar Koşusu");
     expect(eventFieldsFromActivity(act({ location: null })).location).toBeNull();
   });
@@ -62,6 +64,10 @@ describe("eventSync", () => {
       notifyAttendees: true,
     });
     expect(eventSync(act(), act({ location: "Maçka Parkı" })).notifyAttendees).toBe(true);
+    expect(eventSync(act(), act({ online_url: "https://meet.google.com/abc-defg-hij" }))).toEqual({
+      patch: { online_url: "https://meet.google.com/abc-defg-hij" },
+      notifyAttendees: true,
+    });
     expect(eventSync(act(), act({ status: "iptal" }))).toEqual({
       patch: { title: "İPTAL: Mezunlar Koşusu" },
       notifyAttendees: true,

@@ -31,6 +31,7 @@ export interface EventFields {
   title: string;
   event_date: string;
   location: string | null;
+  online_url: string | null;
 }
 
 /** Etkinliğin faaliyetten gelen alanları. İptal edilen faaliyet etkinlikte silinmez, başlığı işaretlenir. */
@@ -39,13 +40,14 @@ export function eventFieldsFromActivity(activity: PublishableActivity): EventFie
     title: activity.status === "iptal" ? `${CANCELLED_PREFIX}${activity.title}` : activity.title,
     event_date: new Date(activity.starts_at).toISOString(),
     location: activity.location?.trim() || (activity.online_url ? "Çevrim içi" : null),
+    online_url: activity.online_url?.trim() || null,
   };
 }
 
 export interface EventSync {
   /** Etkinlikte değişecek alanlar; değişiklik yoksa null. */
   patch: Partial<EventFields> | null;
-  /** Katılacağını bildirenleri ilgilendiren değişiklik: zaman, yer veya iptal. */
+  /** Katılacağını bildirenleri ilgilendiren değişiklik: zaman, yer (bağlantı dahil) veya iptal. */
   notifyAttendees: boolean;
 }
 
@@ -57,10 +59,11 @@ export function eventSync(before: PublishableActivity, after: PublishableActivit
   if (prev.title !== next.title) patch.title = next.title;
   if (prev.event_date !== next.event_date) patch.event_date = next.event_date;
   if (prev.location !== next.location) patch.location = next.location;
+  if (prev.online_url !== next.online_url) patch.online_url = next.online_url;
   const cancelled = after.status === "iptal" && before.status !== "iptal";
   return {
     patch: Object.keys(patch).length > 0 ? patch : null,
-    notifyAttendees: "event_date" in patch || "location" in patch || cancelled,
+    notifyAttendees: "event_date" in patch || "location" in patch || "online_url" in patch || cancelled,
   };
 }
 

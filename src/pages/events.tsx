@@ -313,7 +313,7 @@ export default function EventsPage() {
                                   onClick={() => {
                                     const url = getGoogleCalendarUrl({
                                       title: event.title,
-                                      description: event.description,
+                                      description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                       location: event.location,
                                       date: new Date(event.event_date).toISOString().split("T")[0],
                                       time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
@@ -330,7 +330,7 @@ export default function EventsPage() {
                                   onClick={() => {
                                     const icsContent = generateICSFile({
                                       title: event.title,
-                                      description: event.description,
+                                      description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                       location: event.location,
                                       date: new Date(event.event_date).toISOString().split("T")[0],
                                       time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
@@ -347,7 +347,7 @@ export default function EventsPage() {
                                   onClick={() => {
                                     const url = getOutlookUrl({
                                       title: event.title,
-                                      description: event.description,
+                                      description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                       location: event.location,
                                       date: new Date(event.event_date).toISOString().split("T")[0],
                                       time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
@@ -364,7 +364,7 @@ export default function EventsPage() {
                                   onClick={() => {
                                     const icsContent = generateICSFile({
                                       title: event.title,
-                                      description: event.description,
+                                      description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                       location: event.location,
                                       date: new Date(event.event_date).toISOString().split("T")[0],
                                       time: new Date(event.event_date).toTimeString().split(" ")[0].slice(0, 5),
@@ -456,7 +456,7 @@ export default function EventsPage() {
                               onClick={() => {
                                 const url = getGoogleCalendarUrl({
                                   title: event.title,
-                                  description: event.description,
+                                  description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                   location: event.location,
                                   ...localCalendarParts(event.event_date),
                                 });
@@ -469,7 +469,7 @@ export default function EventsPage() {
                               onClick={() => {
                                 const icsContent = generateICSFile({
                                   title: event.title,
-                                  description: event.description,
+                                  description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                   location: event.location,
                                   ...localCalendarParts(event.event_date),
                                 });
@@ -482,7 +482,7 @@ export default function EventsPage() {
                               onClick={() => {
                                 const url = getOutlookUrl({
                                   title: event.title,
-                                  description: event.description,
+                                  description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                   location: event.location,
                                   ...localCalendarParts(event.event_date),
                                 });
@@ -495,7 +495,7 @@ export default function EventsPage() {
                               onClick={() => {
                                 const icsContent = generateICSFile({
                                   title: event.title,
-                                  description: event.description,
+                                  description: [event.description, event.online_url].filter(Boolean).join("\n\n"),
                                   location: event.location,
                                   ...localCalendarParts(event.event_date),
                                 });
